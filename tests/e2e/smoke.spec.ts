@@ -209,6 +209,31 @@ test('antrenman: Taşı ile top yerleştirilir, Tekrar son atışı geri alır, 
   await expect(page.getByTestId('main-menu')).toBeVisible();
 });
 
+test('atış rehberi: atış seçilir, Göster önerilen vuruşu oynatır ve sayı olur', async ({
+  page,
+}) => {
+  await start(page, 'training');
+  await page.getByTestId('guide-button').click();
+  await expect(page.getByRole('dialog', { name: 'Atış rehberi' })).toBeVisible();
+  await page.getByTestId('drill-turnike').click();
+  await expect(page.getByTestId('drill-card')).toContainText('Turnike');
+  await expect(page.getByTestId('drill-card')).toContainText('Önerilen: güç %');
+
+  await page.getByTestId('drill-demo').click();
+  await expect(page.getByTestId('status')).toHaveText('Toplar hareket ediyor');
+  await page.getByRole('button', { name: 'Sona atla' }).click();
+  await expect(page.getByTestId('shot-summary')).toContainText('Sayı!');
+  // Demo istatistiğe sayılmaz.
+  await expect(page.getByTestId('training-shots')).toContainText('0');
+
+  // Kendi denemesi: önerilen ayarlar kurulu, Vur ile aynı vuruş sayı olur ve sayılır.
+  await page.getByRole('button', { name: /Dizilim/ }).click();
+  await page.getByRole('button', { name: 'Vur' }).click();
+  await page.getByRole('button', { name: 'Sona atla' }).click();
+  await expect(page.getByTestId('shot-summary')).toContainText('Sayı!');
+  await expect(page.getByTestId('training-points')).toContainText('1');
+});
+
 test('dil: İngilizceye geçilir, seçim hatırlanır', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('3 bant karambol · gerçek fizik')).toBeVisible();

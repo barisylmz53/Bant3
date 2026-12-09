@@ -571,6 +571,130 @@ button.tool.on {
   border-color: rgba(79, 209, 139, 0.8);
 }
 
+/* Atış rehberi */
+.drill-card {
+  position: absolute;
+  z-index: 2;
+  max-width: 300px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(12, 17, 24, 0.82);
+  border: 1px solid var(--panel-border);
+  backdrop-filter: blur(6px);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.drill-card.tl {
+  top: 10px;
+  left: 10px;
+}
+.drill-card.tr {
+  top: 10px;
+  right: 10px;
+}
+.drill-card.bl {
+  bottom: 10px;
+  left: 10px;
+}
+.drill-card.br {
+  bottom: 10px;
+  right: 10px;
+}
+
+.drill-card p {
+  margin: 6px 0;
+  color: #cfd7e2;
+}
+
+.drill-card .drill-rec {
+  color: var(--accent-2);
+  font-weight: 600;
+}
+
+.drill-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.drill-head strong {
+  font-size: 15px;
+}
+
+.drill-head .icon {
+  padding: 0 8px;
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.drill-head .icon.info {
+  margin-left: auto;
+}
+
+.drill-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.drill-actions button {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.badge {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+  background: rgba(245, 184, 63, 0.15);
+}
+
+.drill-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.drill-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  text-align: left;
+  border-radius: 14px;
+}
+
+.drill-name {
+  font-weight: 700;
+}
+
+.drill-desc,
+.guide-intro,
+.guide-note {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.guide-intro {
+  margin: 0;
+}
+
+.guide-note {
+  font-style: italic;
+}
+
+.sheet.guide {
+  width: min(720px, 100%);
+}
+
 /* Ana menü */
 .lang-switch {
   position: absolute;
@@ -881,6 +1005,56 @@ button.ghost {
   }
   .menu-screen {
     gap: 14px;
+  }
+  .drill-card.tl,
+  .drill-card.tr {
+    top: 4px;
+  }
+  .drill-card.bl,
+  .drill-card.br {
+    bottom: 4px;
+  }
+  .drill-card.tl,
+  .drill-card.bl {
+    left: 4px;
+  }
+  .drill-card.tr,
+  .drill-card.br {
+    right: 4px;
+  }
+  .drill-card {
+    max-width: 230px;
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+  .drill-card p {
+    margin: 3px 0;
+  }
+  .drill-head strong {
+    font-size: 13px;
+  }
+  .drill-actions button {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .sheet {
+    padding: 12px 16px;
+  }
+  .sheet h2 {
+    font-size: 18px;
+  }
+  .drill-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .drill-item {
+    padding: 8px 10px;
+  }
+  .drill-desc,
+  .guide-intro,
+  .guide-note {
+    font-size: 11px;
   }
   .menu-head h1 {
     font-size: 34px;

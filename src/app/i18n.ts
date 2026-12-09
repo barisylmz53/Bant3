@@ -94,6 +94,43 @@ const tr = {
     left: 'sol falso',
     center: 'orta',
   },
+  guide: {
+    open: '📖 Rehber',
+    title: 'Atış rehberi',
+    intro:
+      'Bir atış seç: toplar dizilir, önerilen nişan, güç ve falso ayarlanır. Göster ile önerilen vuruşu izle, sonra kendin dene.',
+    show: 'Göster',
+    setup: 'Dizilim',
+    close: 'Kapat',
+    leave: 'Rehberden çık',
+    details: 'Açıklama',
+    approx: 'yaklaşık',
+    missing:
+      'Havuz, örümcek, perde ve viyana için güvenilir bir tarif bulamadık; tarifi netleşince eklenecek.',
+    recommended: (pct: number, spin: string) => `Önerilen: güç %${String(pct)}, falso: ${spin}`,
+  },
+  drills: {
+    turnike: {
+      name: 'Turnike',
+      desc: 'Masayı dolaşan atış: uzun bant, kısa bant, karşı uzun bant.',
+      how: 'Kırmızıya yarım topa yakın vur. Beyaz üst uzun banda, oradan sağ kısa banda, sonra alt uzun banda gidip sarıya gelir. Hafif sağ falso köşeyi dolaşmayı kolaylaştırır.',
+    },
+    efekare: {
+      name: 'Efekare',
+      desc: 'Beyaz iki uzun bant arasında gidip gelir: uzun, karşı uzun, yine ilk uzun bant.',
+      how: 'Kırmızıya ince-orta vur. Beyaz masanın enini iki kez geçer. Falso, ikinci banttan dönüş açısını belirler.',
+    },
+    brikol: {
+      name: 'Brikol',
+      desc: 'Önce bant: beyaz hiçbir topa değmeden en az üç banda çarpar, sonra iki topu da toplar.',
+      how: 'Toplar arasında doğrudan yol yoksa kullanılır. Beyazı doğrudan banda gönder; üç banttan sonra iki topa da değmeli.',
+    },
+    tersFalso: {
+      name: 'Ters falso',
+      desc: 'Beyaz önce kısa banda gider; ters falso dönüş açısını daraltır, sonra iki uzun banttan sarıya gelir.',
+      how: 'Kırmızıya vur, beyaz kısa banda çarpsın. Ters falso (dönüş yönünün tersi) banttan çıkışı kısaltır; beyaz uzun bantlar arasında sarıya ulaşır.',
+    },
+  },
   balls: ['beyaz', 'sarı', 'kırmızı'] as readonly string[],
   player: (i: number) => `Oyuncu ${String(i + 1)}`,
   wins: (name: string) => `${name} kazandı!`,
@@ -193,6 +230,43 @@ const en: Dict = {
     right: 'right english',
     left: 'left english',
     center: 'center',
+  },
+  guide: {
+    open: '📖 Guide',
+    title: 'Shot guide',
+    intro:
+      'Pick a shot: the balls are set up and the suggested aim, power and spin are applied. Press Show to watch it, then try it yourself.',
+    show: 'Show',
+    setup: 'Set up',
+    close: 'Close',
+    leave: 'Leave guide',
+    details: 'Details',
+    approx: 'approximate',
+    missing:
+      'We could not find a reliable description for havuz, örümcek, perde and viyana yet; they will be added once clarified.',
+    recommended: (pct, spin) => `Suggested: power ${String(pct)}%, spin: ${spin}`,
+  },
+  drills: {
+    turnike: {
+      name: 'Around the table (Turnike)',
+      desc: 'Goes around the table: long rail, short rail, opposite long rail.',
+      how: 'Hit the red about half-ball. The cue ball goes to the top long rail, the right short rail, then the bottom long rail and on to the yellow. A little right spin helps it around the corner.',
+    },
+    efekare: {
+      name: 'Double the rail (Efekare)',
+      desc: 'The cue ball crosses between the long rails: long, opposite long, back to the first long rail.',
+      how: 'Hit the red thin to medium. The cue ball crosses the table width twice. Spin sets the rebound angle off the second rail.',
+    },
+    brikol: {
+      name: 'Bank shot (Brikol)',
+      desc: 'Rail first: the cue ball hits at least three cushions before touching any ball, then both balls.',
+      how: 'Use it when there is no direct path. Send the cue ball straight into the rail; after three cushions it must touch both balls.',
+    },
+    tersFalso: {
+      name: 'Reverse english (Ters falso)',
+      desc: 'The cue ball goes to the short rail first; reverse spin shortens the angle, then two long rails lead to the yellow.',
+      how: 'Hit the red so the cue ball meets the short rail. Reverse english shortens the rebound; the cue ball reaches the yellow between the long rails.',
+    },
   },
   balls: ['white', 'yellow', 'red'],
   player: (i) => `Player ${String(i + 1)}`,

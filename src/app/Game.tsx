@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { predictAim } from '../game/aim';
+import { DRILLS, drillById, drillWorld, type DrillId } from '../game/drills';
 import { ballAt, placeBall } from '../game/placement';
 import { openingLayout } from '../game/layout';
 import { applyShot, currentCueBall, newMatch, type MatchState } from '../game/match';
@@ -10,6 +11,7 @@ import {
   simulate,
   strike,
   type PhysicsParams,
+  type Shot,
   type SimulationResult,
   type Vec2,
   type WorldState,
@@ -18,6 +20,7 @@ import { BALL_COLORS, drawScene, viewportFor } from '../render/drawScene';
 import { frameAt, trailUntil } from '../render/playback';
 import { toMeters } from '../render/viewport';
 import { HitIndicator } from './HitIndicator';
+import { DrillGuide } from './DrillGuide';
 import { useLang } from './i18n';
 import type { GameMode } from './Menu';
 import { HoldButton } from './HoldButton';
@@ -55,6 +58,8 @@ interface Playback {
   /** Vuruştan önceki maç durumu ve vuruşun sonucu */
   readonly before: MatchState;
   readonly outcome: ShotOutcome;
+  /** Antrenman istatistiğine sayıldı mı (rehber demosu sayılmaz) */
+  readonly recorded: boolean;
 }
 
 /** Istaka ucunun topa uzaklığı: güç arttıkça daha geri çekilir [m] */
@@ -90,6 +95,9 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
   /** Antrenman: topları taşıma modu */
   const [moving, setMoving] = useState(false);
   const dragBall = useRef<number | null>(null);
+  /** Antrenman: seçili rehber atışı ve rehber listesi */
+  const [drillId, setDrillId] = useState<DrillId | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const busy = playback !== null && playback.time < playback.result.final.time;
   const shown = playback ? frameAt(playback.result, playback.time) : world;
@@ -273,32 +281,62 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
     setDirection((d) => d - FINE_STEP);
   }, []);
 
+  /** Vuruşu hesaplayıp oynatır. `record`: antrenman istatistiğine sayılsın mı (demo sayılmaz). */
+  const fire = useCallback(
+    (shot: Shot, from: WorldState, record: boolean) => {
+      const cue = from.balls[CUE];
+      if (!cue) return;
+      try {
+        const balls = from.balls.map((b, i) =>
+          i === CUE ? strike(cue.position, shot, params) : b,
+        );
+        const result = simulate({ time: 0, balls }, { frameEvery: 4, params });
+        const outcome = evaluateShot(result.events, CUE);
+        setError(null);
+        setPlayback({
+          result,
+          time: -STRIKE_TIME,
+          playing: true,
+          power: shot.speed,
+          direction: shot.direction,
+          start: from,
+          before: match,
+          outcome,
+          recorded: record,
+        });
+        if (training && record) setShots((s) => [...s, outcome]);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [CUE, params, match, training],
+  );
+
   const shoot = useCallback(() => {
-    const cue = resting.balls[CUE];
-    if (!canShoot || !cue) return;
-    try {
-      const shot = { direction, speed: power, side: spin.side, height: spin.height };
-      const balls = resting.balls.map((b, i) =>
-        i === CUE ? strike(cue.position, shot, params) : b,
-      );
-      const result = simulate({ time: 0, balls }, { frameEvery: 4, params });
-      const outcome = evaluateShot(result.events, CUE);
-      setError(null);
-      setPlayback({
-        result,
-        time: -STRIKE_TIME,
-        playing: true,
-        power,
-        direction,
-        start: resting,
-        before: match,
-        outcome,
-      });
-      if (training) setShots((s) => [...s, outcome]);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  }, [resting, CUE, canShoot, direction, power, spin, params, match, training]);
+    if (!canShoot) return;
+    fire({ direction, speed: power, side: spin.side, height: spin.height }, resting, true);
+  }, [canShoot, fire, direction, power, spin, resting]);
+
+  /** Rehber atışını kurar: dizilim ve önerilen nişan, güç, falso */
+  const setupDrill = (id: DrillId) => {
+    const d = drillById(id);
+    setWorld(drillWorld(d, params));
+    setPlayback(null);
+    setMoving(false);
+    setDrillId(id);
+    setGuideOpen(false);
+    setDirection(d.shot.direction);
+    setPower(d.shot.speed);
+    setSpin({ side: d.shot.side, height: d.shot.height });
+  };
+
+  /** Rehber atışının önerilen vuruşunu gösterir (istatistiğe sayılmaz) */
+  const demoDrill = () => {
+    if (!drillId || busy) return;
+    const d = drillById(drillId);
+    setupDrill(drillId);
+    fire(d.shot, drillWorld(d, params), false);
+  };
 
   const skip = () => {
     setPlayback((p) => (p ? { ...p, time: p.result.final.time, playing: false } : p));
@@ -311,6 +349,7 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
     setWorld(openingLayout());
     setStartMatch(newMatch());
     setShots([]);
+    setDrillId(null);
     setSpin({ side: 0, height: 0 });
   };
 
@@ -382,7 +421,7 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
       ? t.wins(t.player(match.winner))
       : t.turn(t.player(match.current), t.balls[CUE] ?? '');
   const scored = !busy && playback?.outcome.scored === true;
-  const doneShots = busy ? shots.length - 1 : shots.length;
+  const doneShots = busy && playback.recorded ? shots.length - 1 : shots.length;
   const points = shots.slice(0, doneShots).filter((o) => o.scored).length;
 
   return (
@@ -455,6 +494,17 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
                 />
                 {t.game.path}
               </label>
+              <button
+                type="button"
+                className={guideOpen || drillId ? 'tool on' : 'tool'}
+                data-testid="guide-button"
+                onClick={() => {
+                  setGuideOpen(true);
+                }}
+                disabled={busy}
+              >
+                {t.guide.open}
+              </button>
               <button type="button" className="tool" onClick={reset} disabled={busy}>
                 {t.game.restart}
               </button>
@@ -510,6 +560,26 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
             aiming.current = null;
           }}
         />
+        {training && (
+          <DrillGuide
+            open={guideOpen}
+            active={drillId ? drillById(drillId) : null}
+            corner={drillId ? cardCorner(drillById(drillId).layout) : 'tl'}
+            drills={DRILLS}
+            busy={busy}
+            onPick={setupDrill}
+            onSetup={() => {
+              if (drillId) setupDrill(drillId);
+            }}
+            onDemo={demoDrill}
+            onClose={() => {
+              setGuideOpen(false);
+            }}
+            onLeave={() => {
+              setDrillId(null);
+            }}
+          />
+        )}
         {error && (
           <p role="alert" className="error">
             {error}
@@ -629,4 +699,31 @@ function previewPath(
   } catch {
     return null;
   }
+}
+
+/**
+ * Rehber kartı masanın hangi köşesinde dursun: topların en uzak olduğu köşe,
+ * böylece kart dizilimi örtmez.
+ */
+function cardCorner(layout: readonly Vec2[]): 'tl' | 'tr' | 'bl' | 'br' {
+  const L = MATCH_TABLE.playingLength;
+  const W = MATCH_TABLE.playingWidth;
+  // Kartın kapladığı yaklaşık alanın merkezi (masanın ~%30'u x ~%55'i)
+  const corners = {
+    tl: { x: 0.15 * L, y: 0.72 * W },
+    tr: { x: 0.85 * L, y: 0.72 * W },
+    bl: { x: 0.15 * L, y: 0.28 * W },
+    br: { x: 0.85 * L, y: 0.28 * W },
+  } as const;
+  let best: 'tl' | 'tr' | 'bl' | 'br' = 'tl';
+  let bestD = -1;
+  for (const k of ['tl', 'tr', 'bl', 'br'] as const) {
+    const c = corners[k];
+    const d = Math.min(...layout.map((p) => Math.hypot(p.x - c.x, p.y - c.y)));
+    if (d > bestD) {
+      bestD = d;
+      best = k;
+    }
+  }
+  return best;
 }

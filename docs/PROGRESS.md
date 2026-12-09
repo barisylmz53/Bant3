@@ -4,8 +4,19 @@ Son güncelleme: 2026-12-09
 
 ## Şu anki durum
 
-**Faz 9 (dil seçeneği) tamamlandı.** Arayüz Türkçe ve İngilizce. Varsayılan dil cihaz dilinden gelir
-(desteklenmiyorsa Türkçe), menüdeki TR/EN seçimi tarayıcıda hatırlanır.
+**Faz 10 (atış rehberi) tamamlandı.** Antrenmanda Turnike, Efe kare, Brikol ve Ters falso atışları
+dizilip önerilen vuruşla izlenebilir ve denenebilir. Arayüz Türkçe ve İngilizce (Faz 9).
+
+## Faz 10: yapılanlar
+
+- Antrenmanda "📖 Rehber": isimli 3 bant atışları seçilir, toplar dizilir, önerilen nişan, güç ve falso
+  ayarlanır. "Göster" önerilen vuruşu oynatır (sayaçlara yazılmaz), "Dizilim" başa alır.
+- `src/game/drills.ts`: Turnike, Efe kare, Brikol (kaynaklı) ve Ters falso (yaklaşık). Dizilimler fizik
+  motorunda arama ile bulundu; `tests/integration/drills.test.ts` her birinin sayı olduğunu ve ilk temas
+  ile bant sırasını doğrular.
+- Havuz, örümcek, perde, viyana: güvenilir tarif bulunamadı; rehberde "eklenecek" notu var.
+- Masa kartı topları kapatmayan köşeye yerleşir; açıklama ⓘ ile açılır.
+- Testler: 107 unit/integration, 10 Playwright E2E. Bulut Docker'da geçti.
 
 ## Faz 9: yapılanlar
 
