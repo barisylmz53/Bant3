@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } 
 import { predictAim } from '../game/aim';
 import { impactsBetween, impactsOf, type Impact } from '../game/impacts';
 import { DRILLS, drillById, drillWorld, type DrillId } from '../game/drills';
-import { fastForwardFrom } from '../game/pace';
 import { ballAt, placeBall } from '../game/placement';
 import { openingLayout } from '../game/layout';
 import { applyShot, currentCueBall, newMatch, type MatchState } from '../game/match';
@@ -53,8 +52,6 @@ const SPEED_LABEL: Record<(typeof SPEEDS)[number], string> = {
 const SEEK_STEP = 0.5;
 /** Bir karede bundan uzun atlanırsa (sona atla, sarma) aradaki sesler çalınmaz [s] */
 const MAX_SOUND_GAP = 0.25;
-/** Sonuç belli olunca oynatma bu kat hızlanır (ilk izlemede; yeniden izlemede değil) */
-const FAST_FORWARD = 4;
 /**
  * Dokunmatik nişan: parmağın ıstaka topu etrafındaki teğet hareketi [px] açıya
  * çevrilir. Parmağın topa uzaklığından bağımsızdır. Yavaş sürükleme ince ayar,
@@ -89,8 +86,6 @@ interface Playback {
   readonly impacts: readonly Impact[];
   /** Biten vuruş yeniden izleniyor (sonuç zaten sayıldı) */
   readonly replay: boolean;
-  /** Bu andan sonra ilk izlemede hızlı sarılır [s] (bkz. game/pace.ts) */
-  readonly fastFrom: number;
 }
 
 /** Istaka ucunun topa uzaklığı: güç arttıkça daha geri çekilir [m] */
@@ -187,8 +182,7 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
         if (!p) return p;
         const end = p.result.final.time;
         // Vuruş animasyonu gerçek zamanda, top hareketi seçilen hızda oynar.
-        const rate = !p.replay && p.time >= p.fastFrom ? speed * FAST_FORWARD : speed;
-        const time = Math.min(p.time < 0 ? p.time + dt : p.time + dt * rate, end);
+        const time = Math.min(p.time < 0 ? p.time + dt : p.time + dt * speed, end);
         return { ...p, time, playing: time < end };
       });
       raf = requestAnimationFrame(tick);
@@ -400,7 +394,6 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
           recorded: record,
           impacts: impactsOf(result, shot.speed),
           replay: false,
-          fastFrom: fastForwardFrom(result, CUE, outcome),
         });
         if (training && record) setShots((s) => [...s, outcome]);
       } catch (e) {
@@ -529,9 +522,7 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
           ? t.game.statusReplay
           : t.game.statusPaused
         : playback.playing
-          ? playback.time >= playback.fastFrom
-            ? t.game.statusFast
-            : t.game.statusMoving
+          ? t.game.statusMoving
           : t.game.statusPaused
       : !training && match.winner !== null
         ? t.wins(t.player(match.winner))

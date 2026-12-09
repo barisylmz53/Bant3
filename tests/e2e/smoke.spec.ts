@@ -194,15 +194,6 @@ test('ses ayarı oyunda kapatılır ve menüde hatırlanır', async ({ page }) =
   await expect(page.getByTestId('setting-sound')).toContainText('Ses: Açık');
 });
 
-test('sonuç belli olunca oynatma kendiliğinden hızlanır ve biter', async ({ page }) => {
-  await start(page, 'versus');
-  await aimAt(page, 0.25, 0.95);
-  await setPower(page, 60);
-  await page.getByRole('button', { name: 'Vur' }).click();
-  await expect(page.getByTestId('status')).toHaveText(/hızlı/, { timeout: 15000 });
-  await expect(page.getByTestId('status')).toHaveText('Toplar durdu', { timeout: 15000 });
-});
-
 test('geliştirici modunda fizik ayarları değiştirilebilir ve varsayılana döner', async ({
   page,
 }) => {
