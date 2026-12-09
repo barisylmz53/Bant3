@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { predictAim } from '../game/aim';
+import { predictContact } from '../game/contact';
 import { impactsBetween, impactsOf, type Impact } from '../game/impacts';
 import { DRILLS, drillById, drillWorld, type DrillId } from '../game/drills';
 import { ballAt, placeBall } from '../game/placement';
@@ -37,7 +38,7 @@ import { SpinPicker } from './SpinPicker';
 /** Canvas'ın mantıksal boyutu (CSS pikseli); gerçek çözünürlük DPR ile çarpılır. */
 const VIEW = { width: 1280, height: 700 } as const;
 /** Istakanın topa doğru ilerleme animasyonu [s] (simülasyon zamanından önce) */
-const STRIKE_TIME = 0.14;
+const STRIKE_TIME = 0.45;
 const FINE_STEP = (0.1 * Math.PI) / 180;
 /** Oynatma hızları; 1'den küçükler yavaş çekim */
 const SPEEDS = [0.25, 0.5, 1, 2, 4] as const;
@@ -89,7 +90,32 @@ interface Playback {
 }
 
 /** Istaka ucunun topa uzaklığı: güç arttıkça daha geri çekilir [m] */
-const cueGap = (power: number) => 0.012 + fractionFromSpeed(power) * 0.16;
+const cueGap = (power: number) => 0.012 + fractionFromSpeed(power) * 0.3;
+
+/**
+ * Vuruş animasyonu: zaman 0..1 → ıstakanın geri çekilme oranı (1 = nişandaki boşluk).
+ * Önce biraz daha geri (geri salınım), sonra hızlanarak topa (gerçek vuruşta ıstaka
+ * temas anında en hızlıdır).
+ */
+function strokeGap(k: number): number {
+  const BACK = 0.3;
+  const EXTRA = 0.25;
+  if (k < BACK) {
+    const u = k / BACK;
+    return 1 + EXTRA * (1 - (1 - u) * (1 - u));
+  }
+  const u = (k - BACK) / (1 - BACK);
+  return (1 + EXTRA) * (1 - u * u);
+}
+
+/** Hata verirse null (ör. geçersiz vuruş) */
+function safely<T>(f: () => T): T | null {
+  try {
+    return f();
+  } catch {
+    return null;
+  }
+}
 
 /** İşaretçiyi canvas'a bağlar; desteklenmiyorsa (ör. sentetik olay) sessizce geçer */
 function capture(e: PointerEvent<HTMLCanvasElement>) {
@@ -164,6 +190,23 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
     [busy, resting, CUE, direction],
   );
 
+  // Temas sonrası gerçek yön: güç ve falsoya göre (her iki modda; yalnızca ilk temasın hemen sonrası)
+  const contact = useMemo(
+    () =>
+      aim?.hit
+        ? safely(() =>
+            predictContact(
+              resting,
+              CUE,
+              { direction, speed: power, side: spin.side, height: spin.height },
+              MATCH_TABLE,
+              params,
+            ),
+          )
+        : null,
+    [aim, resting, CUE, direction, power, spin, params],
+  );
+
   // Antrenman önizlemesi: falso ve sürtünme dahil gerçek fizikle ıstaka topunun yolu
   const path = useMemo(
     () => (showPath && !busy ? previewPath(resting, CUE, direction, power, spin, params) : null),
@@ -231,7 +274,7 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
       ? {
           ball: shotCue,
           direction: playback.direction,
-          gap: cueGap(playback.power) * (-playback.time / STRIKE_TIME),
+          gap: cueGap(playback.power) * strokeGap(1 + playback.time / STRIKE_TIME),
         }
       : canShoot
         ? { ball: CUE, direction, gap: cueGap(power) }
@@ -239,10 +282,11 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
     drawScene(ctx, VIEW, MATCH_TABLE, shown, {
       trails,
       ...(aim ? { aim } : {}),
+      ...(contact ? { contact } : {}),
       ...(path ? { path } : {}),
       ...(cue ? { cue } : {}),
     });
-  }, [shown, trails, aim, path, canShoot, direction, power, CUE, shotCue, playback]);
+  }, [shown, trails, aim, contact, path, canShoot, direction, power, CUE, shotCue, playback]);
 
   /** Ekran noktasının masadaki yeri [m] */
   const pointOf = (e: PointerEvent<HTMLCanvasElement>): Vec2 | null => {

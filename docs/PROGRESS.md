@@ -4,9 +4,20 @@ Son güncelleme: 2026-12-09
 
 ## Şu anki durum
 
-**Faz 12 (mobil oynanış) tamamlandı.** Parmakla nişan kolaylaştı, güç ölçeği gerçekçi hızlara çekildi,
-falso topuna basınca büyük önizleme çıkıyor. Ses, titreşim
-ve yeniden izleme Faz 11'de.
+**Faz 13 (gerçekçi nişan, ıstaka vuruşu) tamamlandı.** Temas sonrası ıstaka topunun yönü artık fizikle
+hesaplanıyor (takip/geri ve güç dahil); ıstaka güce göre daha çok geri çekilip salınarak vuruyor.
+
+## Faz 13: yapılanlar
+
+- Sorun: açılışta nişanın gösterdiği ıstaka topu yönü (90° kuralı) gerçekte tutmuyordu. 90° kuralı yalnızca
+  temasta dönmeyen (stop) top için doğru; uzaktan vurulan top temasa yuvarlanarak gelir ve ileri kıvrılır
+  (yarım topta geometrik 84° yerine gerçekte ~40°). Fizik doğruydu, gösterge yanlıştı.
+- `src/game/contact.ts`: ilk temasa kadar gerçek simülasyon (çarpışma anları tam bulunduğu için 20 ms adım,
+  tahmin başına ~2 ms); temastan sonra ıstaka topunun 0,45 m'lik kıvrılan yolu ve hedef topun gerçek yönü
+  (fırlatma dahil). Banda önce gidiyorsa geometrik nişan kalır.
+- Istaka: geri çekilme güce göre en fazla 0,31 m; vuruş 0,45 s, önce biraz daha geri salınır, sonra hızlanarak
+  topa gider.
+- Testler: 119 unit/integration, 14 Playwright E2E. Bulut Docker'da geçti.
 
 ## Faz 12: yapılanlar
 

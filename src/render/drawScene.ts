@@ -1,4 +1,5 @@
 import type { AimPrediction } from '../game/aim';
+import type { ContactPrediction } from '../game/contact';
 import type { TableSpec, Vec2, WorldState } from '../physics';
 import { drawCueStick } from './cueStick';
 import { fitTable, toPixels, type Viewport } from './viewport';
@@ -19,6 +20,8 @@ export interface Overlay {
   readonly trails?: readonly (readonly [number, number][])[];
   /** Geometrik nişan tahmini (hayalet top, hedefin gidişi) */
   readonly aim?: AimPrediction;
+  /** Temas sonrası gerçek fizikle yönler (varsa geometrik 90° tahmininin yerine) */
+  readonly contact?: ContactPrediction;
   /** Fizik simülasyonuyla hesaplanan ıstaka topu yolu (antrenman önizlemesi) */
   readonly path?: readonly Vec2[];
   /** Istaka: hangi top, yön [rad] ve uç ile top arasındaki boşluk [m] */
@@ -52,7 +55,7 @@ export function drawScene(
   const r = (table.ballDiameter / 2) * v.scale;
   drawTrails(ctx, v, overlay.trails);
   if (overlay.path) drawPath(ctx, v, overlay.path);
-  if (overlay.aim) drawAim(ctx, v, r, world, overlay.aim);
+  if (overlay.aim) drawAim(ctx, v, r, world, overlay.aim, overlay.contact);
   world.balls.forEach((b, i) => {
     drawBall(ctx, v, b.position, r, i);
   });
@@ -183,6 +186,7 @@ function drawAim(
   r: number,
   world: WorldState,
   aim: AimPrediction,
+  contact?: ContactPrediction,
 ): void {
   ctx.save();
   // Istaka topunun düz yolu
@@ -215,8 +219,10 @@ function drawAim(
 
     // Hedef topun gidişi: dolu vuruşta uzun, ince vuruşta kısa
     const color = BALL_COLORS[hit.ball] ?? '#fff';
-    const ox = hit.objectDirection.x;
-    const oy = -hit.objectDirection.y;
+    const real = contact?.ball === hit.ball ? contact : undefined;
+    const od = real?.objectDirection ?? hit.objectDirection;
+    const ox = od.x;
+    const oy = -od.y;
     const grad = ctx.createLinearGradient(tx, ty, tx + ox * len, ty + oy * len);
     grad.addColorStop(0, color);
     grad.addColorStop(1, 'rgba(255,255,255,0)');
@@ -228,11 +234,23 @@ function drawAim(
     ctx.lineTo(tx + ox * len, ty + oy * len);
     ctx.stroke();
 
-    // Istaka topunun sapması (falsosuz yaklaşım)
+    // Istaka topunun temas sonrası yolu: fizikle (takip/geri dönüşü ve falso dahil, kıvrılır)
     const cl = (0.08 + 0.25 * (1 - hit.fullness)) * v.scale;
     const cx = hit.cueDirection.x;
     const cy = -hit.cueDirection.y;
-    if (cx !== 0 || cy !== 0) {
+    if (real && real.cuePath.length > 1) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      real.cuePath.forEach((p, k) => {
+        const [x, y] = toPixels(v, p.x, p.y);
+        if (k === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (cx !== 0 || cy !== 0) {
       ctx.strokeStyle = 'rgba(255,255,255,0.5)';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 4]);
