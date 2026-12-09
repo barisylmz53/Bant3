@@ -4,7 +4,19 @@ Son güncelleme: 2026-12-09
 
 ## Şu anki durum
 
-**Faz 0 (altyapı) tamamlandı.** Fizik motoru henüz yok; uygulama boş bir masa çizer.
+**Faz 1 (fizik çekirdeği, tek top) tamamlandı.** Çarpışmalar (Faz 2) ve görselleştirme (Faz 3) henüz yok;
+uygulama boş masa çizer.
+
+## Faz 1: yapılanlar
+
+- `src/physics`: `vec`, `params`, `ball`, `motion` (kayma, yuvarlanma, spin sönümü, durma; kapalı form),
+  `cue` (ıstaka vuruşu → başlangıç durumu), `simulate` (`step`, `simulate`, faz olayları)
+- Testler: 19 unit (analitik çözümler, fast-check ile enerji, ayna simetrisi, adım bağımsızlığı),
+  5 integration (headless simülasyon, determinizm, dt bağımsızlığı)
+- `npm run check`: geçti, 5 dosya / 31 test (bulut Docker ortamı, 2026-12-09)
+- Mutasyon kontrolü: kayma süresi katsayısı bozulunca 9 test başarısız oldu
+- Dokümanlar: PHYSICS (denklemler, parametreler), ROADMAP, TESTING, DECISIONS (ADR-0008)
+- Henüz push edilmedi; Windows masaüstünde ayrıca çalıştırılmadı
 
 ## Faz 0: yapılanlar
 
@@ -59,4 +71,4 @@ Compose v5.8.1), Git 2.56.1. Repo `C:\ClaudeAI\Bant3`. Host'a Node/npm kurulmad�
 
 ## Sonraki adım
 
-Faz 1: fizik çekirdeği, tek top hareketi (bkz. ROADMAP).
+Faz 2: top-bant ve top-top çarpışmaları (bkz. ROADMAP).

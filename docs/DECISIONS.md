@@ -56,3 +56,14 @@ Biçim: Tarih · Durum · Bağlam · Karar · Alternatifler · Sonuçlar.
 - **Karar:** Varsayılan 1 ms sabit adım, adım içi analitik çarpışma zamanı.
 - **Alternatifler:** Tam olay tabanlı (event-driven) simülasyon: daha kesin ve hızlı, RL için
   avantajlı; gerekirse Faz 5 sonrası yeniden değerlendirilecek.
+
+## ADR-0008: Faz 1 hareket modeli: kapalı form fazlar
+
+- **Tarih:** 2026-12-09 · **Durum:** Kabul
+- **Bağlam:** Fixed timestep istendi; Euler integrasyonu adım boyutuna bağlı hata biriktirir.
+- **Karar:** Her hareket fazında ivme sabit olduğundan durum kapalı formda ilerletilir, faz geçişleri
+  adım içinde analitik anda yapılır. Fixed timestep yalnızca örnekleme ve (Faz 2) çarpışma tespiti
+  için kullanılır. Sonuç adım boyutundan bağımsızdır; bu bir test ile korunur.
+- **Alternatifler:** Euler/Verlet sayısal integrasyon (basit ama dt'ye bağlı ve kayma→yuvarlanma
+  geçişinde salınım yapar).
+- **Sonuçlar:** Konvansiyon: `side` > 0 sağ falso ve ωz > 0 (yukarıdan saat yönünün tersi).

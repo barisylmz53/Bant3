@@ -1,8 +1,28 @@
 /**
  * Fizik motorunun tek açık API'si.
  * Bu katman DOM, React veya Canvas kullanmaz (eslint.config.js ile zorlanır)
- * ve Node'da headless çalışabilir.
- *
- * Faz 0: yalnızca masa verisi. Hareket ve çarpışma Faz 1-2'de eklenir.
+ * ve Node'da headless çalışabilir. Birimler SI. Model: docs/PHYSICS.md.
  */
+export type { BallState, MotionPhase } from './ball';
 export { MATCH_TABLE, type TableSpec } from './table';
+export { DEFAULT_PARAMS, INERTIA_FACTOR, type PhysicsParams } from './params';
+export {
+  advance,
+  contactVelocity,
+  phaseOf,
+  rollDuration,
+  slideDuration,
+  spinDuration,
+} from './motion';
+export { MAX_TIP_OFFSET, NATURAL_ROLL_HEIGHT, strike, validateShot, type Shot } from './cue';
+export {
+  DEFAULT_DT,
+  isStopped,
+  simulate,
+  step,
+  type SimulateOptions,
+  type SimulationEvent,
+  type SimulationResult,
+  type WorldState,
+} from './simulate';
+export * from './vec';

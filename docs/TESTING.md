@@ -42,10 +42,15 @@ Tüm testler container içinde çalışır. Host'ta Node gerekmez.
 
 - Kesin eşitlik yalnızca determinizm testlerinde (aynı ortamda aynı girdi) kullanılır.
 - Diğer karşılaştırmalarda `toBeCloseTo(beklenen, basamak)` veya mutlak/göreli tolerans kullanılır.
-- Başlangıç toleransları (Faz 1'de gözden geçirilecek):
+- Toleranslar (Faz 1'de doğrulandı):
 
 | Büyüklük                       | Tolerans    | Gerekçe                                            |
 | ------------------------------ | ----------- | -------------------------------------------------- |
 | Konum (analitik karşılaştırma) | 1e-9 m      | Kapalı form integrasyon, yalnızca yuvarlama hatası |
 | Konum (golden, uzun vuruş)     | 1e-6 m      | Binlerce adımda biriken yuvarlama                  |
 | Enerji/momentum korunumu       | göreli 1e-9 | Tek çarpışmada                                     |
+
+## Mutasyon kontrolü
+
+Testlerin gerçekten hata yakaladığı elle doğrulanır: Faz 1'de kayma süresi formülündeki 7 katsayısı
+geçici olarak 6 yapıldığında 9 test başarısız oldu, değişiklik geri alındı.

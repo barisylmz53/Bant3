@@ -13,13 +13,12 @@ kapanmaz. Her fazın sonunda bir kapı (gate) vardır.
 | 5     | Kalibrasyon: parametreleri gerçek vuruşlarla karşılaştırma, masse                        | Kalibrasyon raporu                                           | Planlandı                  |
 | Sonra | Vuruş optimizasyonu, AI önerileri, RL, kamera analizi, production deployment             | Ayrı planlanacak                                             | -                          |
 
-## Faz 1 görevleri (taslak)
+## Faz 2 görevleri (taslak)
 
-1. `src/physics/math`: Vec2/Vec3 yardımcıları ve testleri
-2. `PhysicsParams` ve top/masa modeli (SI), varsayılan parametreler ve kaynakları
-3. Kayma fazı: sürtünme ile hız ve spin değişimi (kapalı form) + analitik testler
-4. Kayma → yuvarlanma geçiş zamanı + testler
-5. Yuvarlanma ve durma, dikey spin (ωz) sönümü + testler
-6. `step(state, params, dt)` fixed timestep + determinizm testi
-7. `simulateShot` headless API + integration testi
-8. `docs/PHYSICS.md` denklemleri ve parametre tablosu
+1. Masa sınırları ve bant geometrisi (`TableSpec` genişletmesi)
+2. Top-bant çarpışma zamanı (adım içi, swept) ve olay listesi
+3. Top-bant çarpışma modeli: önce restitüsyon, sonra bant yüksekliği + falso etkisi
+4. Top-top çarpışma zamanı ve aynı adımda çoklu çarpışma sıralaması
+5. Top-top çarpışma modeli: momentum, restitüsyon, throw
+6. Korunum, simetri ve golden (referans vuruş) testleri
+7. `docs/PHYSICS.md` güncellemesi
