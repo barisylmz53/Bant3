@@ -39,9 +39,9 @@ describe('simulate (headless)', () => {
     expect(b.frames.length).toBe(a.frames.length);
   });
 
-  it('bitiş konumu zaman adımından bağımsız (1 ms vs 0,37 ms)', () => {
-    const coarse = simulate(world(2.5, 0.1, -0.3), { dt: 1e-3 }).final.balls[0];
-    const fine = simulate(world(2.5, 0.1, -0.3), { dt: 3.7e-4 }).final.balls[0];
+  it('bantsız düzlemde bitiş konumu zaman adımından bağımsız (1 ms vs 0,37 ms)', () => {
+    const coarse = simulate(world(2.5, 0.1, -0.3), { dt: 1e-3, table: null }).final.balls[0];
+    const fine = simulate(world(2.5, 0.1, -0.3), { dt: 3.7e-4, table: null }).final.balls[0];
     const [ball] = world(2.5, 0.1, -0.3).balls;
     if (!ball) throw new Error('top yok');
     const exact = advance(ball, 1e4, P);

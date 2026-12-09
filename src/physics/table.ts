@@ -9,10 +9,13 @@ export interface TableSpec {
   readonly playingWidth: number;
   /** Top çapı [m] */
   readonly ballDiameter: number;
+  /** Bant burnunun çuhadan yüksekliği [m]; top yarıçapı ile çapı arasında olmalı */
+  readonly cushionHeight: number;
 }
 
 export const MATCH_TABLE: TableSpec = Object.freeze({
   playingLength: 2.84,
   playingWidth: 1.42,
   ballDiameter: 0.0615,
+  cushionHeight: 0.037,
 });

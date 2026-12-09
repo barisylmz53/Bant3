@@ -67,3 +67,14 @@ Biçim: Tarih · Durum · Bağlam · Karar · Alternatifler · Sonuçlar.
 - **Alternatifler:** Euler/Verlet sayısal integrasyon (basit ama dt'ye bağlı ve kayma→yuvarlanma
   geçişinde salınım yapar).
 - **Sonuçlar:** Konvansiyon: `side` > 0 sağ falso ve ωz > 0 (yukarıdan saat yönünün tersi).
+
+## ADR-0009: Faz 2 çarpışma tespiti ve modelleri
+
+- **Tarih:** 2026-12-09 · **Durum:** Kabul
+- **Karar:** Adım içi çarpışma anı polinom kök bulma (türevle aralık ayırma + bisection) ile tam bulunur.
+  Basit impuls modelleri: bant için yükseklikli temas noktası + Coulomb sürtünmesi, top-top için
+  restitüsyon + throw. Golden testler `tests/golden/*.json` içinde, 9 basamağa yuvarlanmış.
+- **Alternatifler:** Ayrık adımda örtüşme tespiti ve geri itme (dt'ye bağlı, enerji hatası);
+  kapalı form dördüncü derece çözüm (Ferrari, sayısal kararsız); Mathavan bant modeli
+  (daha gerçekçi ama sayısal integrasyon gerektirir, Faz 5'te değerlendirilecek).
+- **Sonuçlar:** Model bilerek değişince golden dosyalar `npx vitest run -u` ile güncellenir ve burada gerekçelendirilir.

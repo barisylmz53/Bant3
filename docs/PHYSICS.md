@@ -1,7 +1,6 @@
 # Fizik modeli
 
-Durum: **Faz 1** tamam: tek topun serbest hareketi (kayma, yuvarlanma, spin sönümü, durma) ve ıstaka vuruşu.
-Çarpışmalar (top-bant, top-top) Faz 2'de eklenecek.
+Durum: **Faz 2** tamam: tek topun serbest hareketi, ıstaka vuruşu, top-bant ve top-top çarpışmaları.
 
 ## Birimler
 
@@ -79,10 +78,39 @@ a = `side` (+ sağ), b = `height` (+ üst). ω = (r × J) / I:
 \boldsymbol\omega_{xy} = \frac{5V b}{2R}\,(\hat z \times \hat d), \qquad \omega_z = \frac{5V a}{2R}
 ```
 
-- Sağ falso (a > 0) ωz > 0 üretir; bant çarpışmasında top sağa açılır (Faz 2'de doğrulanacak).
+- Sağ falso (a > 0) ωz > 0 üretir; bant çarpışmasında top vuranın sağına açılır (test edildi).
 - b = 2/5 doğal yuvarlanmadır (kayma yok). Kayma sonunda hız 5/7 · V · (1 + b) olur;
   b ≥ −0,5 için tek top geri dönmez.
 - √(a² + b²) ≤ 0,5 sınırı (miscue). Masse, squirt ve ıstaka eğimi Faz 5'te.
+
+## Çarpışma tespiti (`src/physics/simulate.ts`, `roots.ts`)
+
+- Bir adım, fazların değişmediği parçalara bölünür; her parçada her topun ivmesi sabittir.
+- Top-bant: banda kalan mesafe t'nin 2. derece polinomu. Top-top: |Δr(t)|² − (2R)², 4. derece polinom.
+- İlk "yaklaşan" kök (f iner, f' < 0) türev kökleriyle ayrılan monoton aralıklarda sabit adımlı
+  ikiye bölme (bisection) ile bulunur; dönen an temastan hemen öncesidir (f ≥ 0).
+- Adım o ana kadar ilerletilir, çarpışma çözülür, adımın kalanına devam edilir. Eşitlikte önce bantlar,
+  sonra top çiftleri indeks sırasıyla. Sonuç dt'den bağımsızdır (testle korunur).
+- Masa sınırı: top merkezi [R, L − R] × [R, W − R]. Köşe/cep yok (karambol).
+
+## Top-bant çarpışması (`resolveCushion`)
+
+Temas noktası merkezin h − R üstünde: r_c = R (cos θ k̂ + sin θ ẑ), sin θ = (h − R)/R. k̂ bandın dış normali.
+
+- Normal: J_n = (1 + e_c) m (v · k̂), yatay ve merkezden geçer (tork yok); v · k̂ → −e_c (v · k̂).
+- Bant boyunca sürtünme: temas noktasının kayma hızına (normal impulstan sonra) zıt,
+  J_t = min(μ_c J_n, (2/7) m |kayma|). Tork r_c × J_t hem ωz'yi hem yatay spini değiştirir.
+- Sınırlamalar: bandın esnemesi, çarpışma süresi ve çuhayla eşzamanlı sürtünme yok (Mathavan modeli
+  Faz 5'te değerlendirilecek).
+
+## Top-top çarpışması (`resolveBallBall`)
+
+Eşit kütle, n: a'dan b'ye birim normal.
+
+- Normal: J_n = (1 + e_b) (m/2) ((v_a − v_b) · n).
+- Throw: temas noktalarının bağıl kayması s'ye zıt, J_t = min(μ_b J_n, m |s| / 7).
+- İmpulsun dikey bileşeni yalnızca dönmeyi etkiler (top masadan kalkmaz).
+- Doğrusal momentum korunur, enerji artmaz (property testleri).
 
 ## Zaman adımı ve determinizm
 
@@ -92,6 +120,6 @@ a = `side` (+ sağ), b = `height` (+ üst). ω = (r × J) / I:
 
 ## Kaynaklar
 
-Model, bilardo fiziği literatüründeki standart katı küre modelidir (ör. W. Leckie, M. Greenspan,
+Hareket ve çarpışma modelleri, bilardo fiziği literatüründeki standart katı küre ve impuls modelleridir (ör. W. Leckie, M. Greenspan,
 "An Event-Based Pool Physics Simulator", 2005; D. G. Alciatore'nin bilardo fiziği teknik notları).
 Parametre değerleri yaklaşık başlangıç değerleridir ve doğrulanmış ölçüm değildir.

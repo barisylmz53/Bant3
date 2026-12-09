@@ -15,11 +15,14 @@ export {
   spinDuration,
 } from './motion';
 export { MAX_TIP_OFFSET, NATURAL_ROLL_HEIGHT, strike, validateShot, type Shot } from './cue';
+export { cushionNormal, resolveBallBall, resolveCushion, type Cushion } from './collision';
 export {
   DEFAULT_DT,
   isStopped,
   simulate,
   step,
+  validateWorld,
+  type StepResult,
   type SimulateOptions,
   type SimulationEvent,
   type SimulationResult,

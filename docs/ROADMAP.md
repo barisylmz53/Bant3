@@ -13,12 +13,10 @@ kapanmaz. Her fazın sonunda bir kapı (gate) vardır.
 | 5     | Kalibrasyon: parametreleri gerçek vuruşlarla karşılaştırma, masse                        | Kalibrasyon raporu                                           | Planlandı                  |
 | Sonra | Vuruş optimizasyonu, AI önerileri, RL, kamera analizi, production deployment             | Ayrı planlanacak                                             | -                          |
 
-## Faz 2 görevleri (taslak)
+## Faz 3 görevleri (taslak)
 
-1. Masa sınırları ve bant geometrisi (`TableSpec` genişletmesi)
-2. Top-bant çarpışma zamanı (adım içi, swept) ve olay listesi
-3. Top-bant çarpışma modeli: önce restitüsyon, sonra bant yüksekliği + falso etkisi
-4. Top-top çarpışma zamanı ve aynı adımda çoklu çarpışma sıralaması
-5. Top-top çarpışma modeli: momentum, restitüsyon, throw
-6. Korunum, simetri ve golden (referans vuruş) testleri
-7. `docs/PHYSICS.md` güncellemesi
+1. Başlangıç dizilimi (3 top) ve `render` katmanında topları çizme
+2. `requestAnimationFrame` + accumulator ile sabit adımlı oynatma, interpolasyon
+3. Vuruş girişi: yön (fare/dokunma), güç, falso noktası seçici
+4. Oynat / durdur / yavaşlat / adım adım, yörünge izi
+5. Durum özeti (`data-testid`) ve Playwright E2E: vuruş yap, toplar dursun

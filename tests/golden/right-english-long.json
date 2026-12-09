@@ -1,0 +1,80 @@
+{
+  "shot": {
+    "direction": 1.45,
+    "speed": 5,
+    "side": 0.35,
+    "height": 0.1
+  },
+  "stopped": true,
+  "duration": 5.736,
+  "events": [
+    {
+      "type": "ballBall",
+      "time": 0.063549111,
+      "a": 0,
+      "b": 1
+    },
+    {
+      "type": "ballCushion",
+      "time": 0.270824514,
+      "ball": 1,
+      "cushion": "top"
+    },
+    {
+      "type": "ballCushion",
+      "time": 0.315377372,
+      "ball": 0,
+      "cushion": "top"
+    },
+    {
+      "type": "ballCushion",
+      "time": 0.466694851,
+      "ball": 1,
+      "cushion": "left"
+    },
+    {
+      "type": "ballCushion",
+      "time": 0.881321458,
+      "ball": 0,
+      "cushion": "right"
+    },
+    {
+      "type": "ballCushion",
+      "time": 1.373809862,
+      "ball": 1,
+      "cushion": "bottom"
+    },
+    {
+      "type": "ballCushion",
+      "time": 1.464186888,
+      "ball": 0,
+      "cushion": "bottom"
+    },
+    {
+      "type": "ballBall",
+      "time": 2.408395426,
+      "a": 0,
+      "b": 1
+    },
+    {
+      "type": "ballCushion",
+      "time": 3.789875053,
+      "ball": 0,
+      "cushion": "top"
+    }
+  ],
+  "final": [
+    {
+      "x": 1.065820608,
+      "y": 1.181488028
+    },
+    {
+      "x": 1.232416491,
+      "y": 0.264637709
+    },
+    {
+      "x": 2.13,
+      "y": 0.71
+    }
+  ]
+}

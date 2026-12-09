@@ -1,0 +1,38 @@
+{
+  "shot": {
+    "direction": 0.08,
+    "speed": 3,
+    "side": 0,
+    "height": 0
+  },
+  "stopped": true,
+  "duration": 7.582,
+  "events": [
+    {
+      "type": "ballCushion",
+      "time": 0.9003356,
+      "ball": 0,
+      "cushion": "right"
+    },
+    {
+      "type": "ballBall",
+      "time": 1.511136861,
+      "a": 0,
+      "b": 2
+    }
+  ],
+  "final": [
+    {
+      "x": 0.417730206,
+      "y": 1.28383564
+    },
+    {
+      "x": 0.71,
+      "y": 0.89
+    },
+    {
+      "x": 2.123614648,
+      "y": 0.694483407
+    }
+  ]
+}

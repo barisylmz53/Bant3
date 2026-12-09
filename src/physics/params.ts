@@ -15,6 +15,14 @@ export interface PhysicsParams {
   readonly muRoll: number;
   /** Dikey eksen (ωz) spin sönüm katsayısı [-] */
   readonly muSpin: number;
+  /** Top-top normal restitüsyon katsayısı [-] */
+  readonly ballRestitution: number;
+  /** Top-top yüzey sürtünmesi (throw) [-] */
+  readonly ballFriction: number;
+  /** Top-bant normal restitüsyon katsayısı [-] */
+  readonly cushionRestitution: number;
+  /** Top-bant sürtünme katsayısı [-] */
+  readonly cushionFriction: number;
 }
 
 export const DEFAULT_PARAMS: PhysicsParams = Object.freeze({
@@ -24,6 +32,10 @@ export const DEFAULT_PARAMS: PhysicsParams = Object.freeze({
   muSlide: 0.2,
   muRoll: 0.01,
   muSpin: 0.01,
+  ballRestitution: 0.94,
+  ballFriction: 0.06,
+  cushionRestitution: 0.8,
+  cushionFriction: 0.2,
 });
 
 /** Atalet momenti katsayısı: dolu küre için I = (2/5) m R². */

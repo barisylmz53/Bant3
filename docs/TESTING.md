@@ -54,3 +54,9 @@ Tüm testler container içinde çalışır. Host'ta Node gerekmez.
 
 Testlerin gerçekten hata yakaladığı elle doğrulanır: Faz 1'de kayma süresi formülündeki 7 katsayısı
 geçici olarak 6 yapıldığında 9 test başarısız oldu, değişiklik geri alındı.
+Faz 2'de bant sürtünmesinin yönü ters çevrildiğinde 6 test (3 golden dahil) başarısız oldu.
+
+## Golden dosyaları güncelleme
+
+Model bilerek değiştiğinde: `docker compose run --rm app npx vitest run -u tests/integration/golden.test.ts`.
+Farkı inceleyip gerekçeyi `DECISIONS.md`'ye yazın. CI'da (`CI=true`) eksik snapshot hata verir.

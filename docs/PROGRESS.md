@@ -4,8 +4,19 @@ Son güncelleme: 2026-12-09
 
 ## Şu anki durum
 
-**Faz 1 (fizik çekirdeği, tek top) tamamlandı.** Çarpışmalar (Faz 2) ve görselleştirme (Faz 3) henüz yok;
-uygulama boş masa çizer.
+**Faz 2 (çarpışmalar) tamamlandı.** Fizik motoru headless olarak 3 topla bantlı masada çalışır.
+Görselleştirme ve vuruş arayüzü (Faz 3) henüz yok; uygulama boş masa çizer.
+
+## Faz 2: yapılanlar
+
+- `roots.ts`: ≤ 4. derece polinomlar için deterministik kök bulma
+- `collision.ts`: top-bant (bant yüksekliği, sürtünme, falso etkisi) ve top-top (restitüsyon, throw)
+- `simulate.ts`: adım içi tam çarpışma anı, `ballCushion` / `ballBall` olayları, masa sınırları,
+  başlangıç doğrulaması (`validateWorld`), `table: null` ile bantsız mod
+- Testler: 55 test / 9 dosya. Momentum, enerji, 90° kuralı, throw, sağ falsonun bant etkisi,
+  masadan çıkmama ve üst üste binmeme (property), dt bağımsızlığı, ayna simetrisi, 3 golden vuruş
+- `npm run check` ve E2E geçti (bulut Docker ortamı). Windows masaüstünde ayrıca çalıştırılmadı.
+- Performans: 3 toplu tipik vuruş ~50 ms (property testlerinden kaba ölçüm)
 
 ## Faz 1: yapılanlar
 
@@ -16,7 +27,7 @@ uygulama boş masa çizer.
 - `npm run check`: geçti, 5 dosya / 31 test (bulut Docker ortamı, 2026-12-09)
 - Mutasyon kontrolü: kayma süresi katsayısı bozulunca 9 test başarısız oldu
 - Dokümanlar: PHYSICS (denklemler, parametreler), ROADMAP, TESTING, DECISIONS (ADR-0008)
-- Henüz push edilmedi; Windows masaüstünde ayrıca çalıştırılmadı
+- Windows masaüstünde ayrıca çalıştırılmadı
 
 ## Faz 0: yapılanlar
 
@@ -62,7 +73,7 @@ Compose v5.8.1), Git 2.56.1. Repo `C:\ClaudeAI\Bant3`. Host'a Node/npm kurulmad�
 
 ## Bilinen sorunlar
 
-- GitHub Actions iş akışı henüz GitHub'da çalıştırılmadı (push onay bekliyor).
+- Fizik parametreleri (sürtünme, restitüsyon) yaklaşık; kalibrasyon Faz 5'te.
 - Windows'ta repo `C:\` altındayken hot reload polling ile çalışır (boşta ~%2 CPU). Repo WSL2
   dosya sistemine taşınırsa polling kapatılabilir.
 - Playwright imajı 3,65 GB; yalnızca E2E için indirilir, `docker compose down --rmi all` ile değil
@@ -71,4 +82,4 @@ Compose v5.8.1), Git 2.56.1. Repo `C:\ClaudeAI\Bant3`. Host'a Node/npm kurulmad�
 
 ## Sonraki adım
 
-Faz 2: top-bant ve top-top çarpışmaları (bkz. ROADMAP).
+Faz 3: görselleştirme ve vuruş arayüzü (bkz. ROADMAP).
