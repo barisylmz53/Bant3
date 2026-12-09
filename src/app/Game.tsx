@@ -1,0 +1,632 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { predictAim } from '../game/aim';
+import { ballAt, placeBall } from '../game/placement';
+import { BALL_NAMES, openingLayout } from '../game/layout';
+import { applyShot, currentCueBall, newMatch, type MatchState } from '../game/match';
+import { describeOutcome, evaluateShot, type ShotOutcome } from '../game/rules';
+import {
+  DEFAULT_PARAMS,
+  MATCH_TABLE,
+  simulate,
+  strike,
+  type PhysicsParams,
+  type SimulationResult,
+  type Vec2,
+  type WorldState,
+} from '../physics';
+import { BALL_COLORS, drawScene, viewportFor } from '../render/drawScene';
+import { frameAt, trailUntil } from '../render/playback';
+import { toMeters } from '../render/viewport';
+import { HitIndicator } from './HitIndicator';
+import type { GameMode } from './Menu';
+import { HoldButton } from './HoldButton';
+import { PhysicsPanel } from './PhysicsPanel';
+import { PowerBar } from './PowerBar';
+import type { Spin } from './spin';
+import { SpinPicker } from './SpinPicker';
+
+/** Canvas'ın mantıksal boyutu (CSS pikseli); gerçek çözünürlük DPR ile çarpılır. */
+const VIEW = { width: 1280, height: 700 } as const;
+const MIN_POWER = 0.5;
+const MAX_POWER = 8;
+/** Istakanın topa doğru ilerleme animasyonu [s] (simülasyon zamanından önce) */
+const STRIKE_TIME = 0.14;
+const FINE_STEP = (0.1 * Math.PI) / 180;
+const SPEEDS = [1, 2, 4] as const;
+/** Dokunmatik sürüklemede açı kazancı: parmağın döndüğü açının bu kadarı uygulanır */
+const TOUCH_AIM_GAIN = 0.35;
+/** Nişan çizgisi ilk banttan sonra yalnızca bu kadar uzar [m]: yönü belli eder, yolu ele vermez */
+const AFTER_CUSHION_PREVIEW = 0.25;
+/** Bu kadar pikselden az hareket "dokunuş" sayılır */
+const TAP_SLOP = 8;
+/** Fizik ayarları paneli yalnızca geliştirici modunda: adres sonuna ?dev eklenince */
+const DEV = new URLSearchParams(window.location.search).has('dev');
+
+interface Playback {
+  readonly result: SimulationResult;
+  /** Oynatma zamanı [s]; negatifken ıstaka vuruş animasyonu */
+  readonly time: number;
+  readonly playing: boolean;
+  readonly power: number;
+  readonly direction: number;
+  /** Vuruştan önceki top dizilimi (antrenmanda "Tekrar" için) */
+  readonly start: WorldState;
+  /** Vuruştan önceki maç durumu ve vuruşun sonucu */
+  readonly before: MatchState;
+  readonly outcome: ShotOutcome;
+}
+
+/** Istaka ucunun topa uzaklığı: güç arttıkça daha geri çekilir [m] */
+const cueGap = (power: number) => 0.012 + ((power - MIN_POWER) / (MAX_POWER - MIN_POWER)) * 0.16;
+
+/** Taşı modunda parmakla top tutma mesafesi [m] */
+const GRAB_REACH = 0.09;
+
+/** Oyun ekranı. Antrenman: tek kişi, beyaz top, taşı/tekrar. 1v1: iki oyuncu sırayla. */
+export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
+  const training = mode === 'training';
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const aiming = useRef<{
+    touch: boolean;
+    x: number;
+    y: number;
+    last: number | null;
+    moved: boolean;
+  } | null>(null);
+  const [world, setWorld] = useState<WorldState>(() => openingLayout());
+  const [startMatch, setStartMatch] = useState<MatchState>(() => newMatch());
+  const [direction, setDirection] = useState(0.15);
+  const [power, setPower] = useState(3);
+  const [spin, setSpin] = useState<Spin>({ side: 0, height: 0 });
+  const [speed, setSpeed] = useState<number>(1);
+  const [params, setParams] = useState<PhysicsParams>(DEFAULT_PARAMS);
+  const [showPath, setShowPath] = useState(false);
+  const [playback, setPlayback] = useState<Playback | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  /** Antrenman: yapılan atışların sonuçları */
+  const [shots, setShots] = useState<readonly ShotOutcome[]>([]);
+  /** Antrenman: topları taşıma modu */
+  const [moving, setMoving] = useState(false);
+  const dragBall = useRef<number | null>(null);
+
+  const busy = playback !== null && playback.time < playback.result.final.time;
+  const shown = playback ? frameAt(playback.result, playback.time) : world;
+  const resting = playback ? playback.result.final : world;
+  const match = playback
+    ? busy
+      ? playback.before
+      : applyShot(playback.before, playback.outcome)
+    : startMatch;
+  const CUE = training ? 0 : currentCueBall(match);
+  const shotCue = training ? 0 : playback ? currentCueBall(playback.before) : CUE;
+  const canShoot = !busy && !moving && (training || match.winner === null);
+
+  const aim = useMemo(
+    () =>
+      busy
+        ? null
+        : predictAim(resting, CUE, direction, MATCH_TABLE, {
+            afterCushionLength: AFTER_CUSHION_PREVIEW,
+          }),
+    [busy, resting, CUE, direction],
+  );
+
+  // Antrenman önizlemesi: falso ve sürtünme dahil gerçek fizikle ıstaka topunun yolu
+  const path = useMemo(
+    () => (showPath && !busy ? previewPath(resting, CUE, direction, power, spin, params) : null),
+    [showPath, busy, resting, CUE, direction, power, spin, params],
+  );
+
+  // Oynatma döngüsü: gerçek zaman × hız kadar ilerler; fizik önceden hesaplandı.
+  useEffect(() => {
+    if (!playback?.playing) return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = (now - last) / 1000;
+      last = now;
+      setPlayback((p) => {
+        if (!p) return p;
+        const end = p.result.final.time;
+        // Vuruş animasyonu gerçek zamanda, top hareketi seçilen hızda oynar.
+        const time = Math.min(p.time < 0 ? p.time + dt : p.time + dt * speed, end);
+        return { ...p, time, playing: time < end };
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+    };
+  }, [playback?.playing, speed]);
+
+  const trails = useMemo(
+    () =>
+      // İzler yalnızca toplar hareket ederken; durunca masa temizlenir.
+      busy && playback.time > 0
+        ? playback.result.final.balls.map((_, i) => trailUntil(playback.result, i, playback.time))
+        : [],
+    [playback, busy],
+  );
+
+  // Canvas çizimi (DPR ile keskin)
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== VIEW.width * dpr) {
+      canvas.width = VIEW.width * dpr;
+      canvas.height = VIEW.height * dpr;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const striking = playback && playback.time < 0;
+    const cue = striking
+      ? {
+          ball: shotCue,
+          direction: playback.direction,
+          gap: cueGap(playback.power) * (-playback.time / STRIKE_TIME),
+        }
+      : canShoot
+        ? { ball: CUE, direction, gap: cueGap(power) }
+        : undefined;
+    drawScene(ctx, VIEW, MATCH_TABLE, shown, {
+      trails,
+      ...(aim ? { aim } : {}),
+      ...(path ? { path } : {}),
+      ...(cue ? { cue } : {}),
+    });
+  }, [shown, trails, aim, path, canShoot, direction, power, CUE, shotCue, playback]);
+
+  /** Ekran noktasının masadaki yeri [m] */
+  const pointOf = (e: PointerEvent<HTMLCanvasElement>): Vec2 | null => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * VIEW.width;
+    const py = ((e.clientY - rect.top) / rect.height) * VIEW.height;
+    const [x, y] = toMeters(viewportFor(VIEW.width, VIEW.height, MATCH_TABLE), px, py);
+    return { x, y };
+  };
+
+  /** Ekran noktasının ıstaka topuna göre açısı [rad] */
+  const angleTo = (e: PointerEvent<HTMLCanvasElement>): number | null => {
+    const p = pointOf(e);
+    const cue = resting.balls[CUE];
+    if (!p || !cue) return null;
+    return Math.atan2(p.y - cue.position.y, p.x - cue.position.x);
+  };
+
+  /** Taşı modu: dokunulan topu tut, sürükledikçe boş yere koy */
+  const onDragStart = (e: PointerEvent<HTMLCanvasElement>) => {
+    const p = pointOf(e);
+    if (!p) return;
+    const i = ballAt(world, p, GRAB_REACH);
+    dragBall.current = i;
+    if (i !== null) e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onDragMove = (e: PointerEvent<HTMLCanvasElement>) => {
+    const i = dragBall.current;
+    const p = pointOf(e);
+    if (i === null || !p) return;
+    setWorld((w) => placeBall(w, i, p, MATCH_TABLE, params) ?? w);
+  };
+
+  /**
+   * Fare: nişan imlecin olduğu yere döner. Dokunma: parmak ekranı kapatmasın diye
+   * sürükleme göreli ve yavaştır (hassas nişan); kısa dokunuş doğrudan oraya nişan alır.
+   */
+  const onAimStart = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (moving) {
+      onDragStart(e);
+      return;
+    }
+    if (!canShoot) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const a = angleTo(e);
+    aiming.current = {
+      touch: e.pointerType === 'touch',
+      x: e.clientX,
+      y: e.clientY,
+      last: a,
+      moved: false,
+    };
+    if (e.pointerType !== 'touch' && a !== null) setDirection(a);
+  };
+  const onAimMove = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (moving) {
+      onDragMove(e);
+      return;
+    }
+    const g = aiming.current;
+    if (!g || !canShoot) return;
+    const a = angleTo(e);
+    if (a === null) return;
+    if (!g.touch) {
+      setDirection(a);
+      return;
+    }
+    if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < TAP_SLOP) return;
+    g.moved = true;
+    if (g.last !== null) {
+      const delta = Math.atan2(Math.sin(a - g.last), Math.cos(a - g.last));
+      setDirection((d) => d + delta * TOUCH_AIM_GAIN);
+    }
+    g.last = a;
+  };
+  const onAimEnd = (e: PointerEvent<HTMLCanvasElement>) => {
+    dragBall.current = null;
+    const g = aiming.current;
+    aiming.current = null;
+    if (g?.touch && !g.moved && canShoot) {
+      const a = angleTo(e);
+      if (a !== null) setDirection(a);
+    }
+  };
+
+  const turnLeft = useCallback(() => {
+    setDirection((d) => d + FINE_STEP);
+  }, []);
+  const turnRight = useCallback(() => {
+    setDirection((d) => d - FINE_STEP);
+  }, []);
+
+  const shoot = useCallback(() => {
+    const cue = resting.balls[CUE];
+    if (!canShoot || !cue) return;
+    try {
+      const shot = { direction, speed: power, side: spin.side, height: spin.height };
+      const balls = resting.balls.map((b, i) =>
+        i === CUE ? strike(cue.position, shot, params) : b,
+      );
+      const result = simulate({ time: 0, balls }, { frameEvery: 4, params });
+      const outcome = evaluateShot(result.events, CUE);
+      setError(null);
+      setPlayback({
+        result,
+        time: -STRIKE_TIME,
+        playing: true,
+        power,
+        direction,
+        start: resting,
+        before: match,
+        outcome,
+      });
+      if (training) setShots((s) => [...s, outcome]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }, [resting, CUE, canShoot, direction, power, spin, params, match, training]);
+
+  const skip = () => {
+    setPlayback((p) => (p ? { ...p, time: p.result.final.time, playing: false } : p));
+  };
+
+  /** Baştan: açılış dizilimi; 1v1'de maç da sıfırlanır, antrenmanda istatistik */
+  const reset = () => {
+    setPlayback(null);
+    setMoving(false);
+    setWorld(openingLayout());
+    setStartMatch(newMatch());
+    setShots([]);
+    setSpin({ side: 0, height: 0 });
+  };
+
+  /** Antrenman: son atıştan önceki dizilime dön (nişan, güç ve falso korunur) */
+  const retry = () => {
+    if (!playback) return;
+    setWorld(playback.start);
+    setPlayback(null);
+  };
+
+  /** Antrenman: taşıma modunu aç/kapat. Açılınca son durum sabitlenir. */
+  const toggleMove = () => {
+    if (busy) return;
+    if (!moving && playback) {
+      setWorld(playback.result.final);
+      setPlayback(null);
+    }
+    setMoving((m) => !m);
+  };
+
+  // Klavye: ←/→ ince nişan (Shift ile 1°), ↑/↓ güç, Boşluk vur, Esc oynatmayı atla
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName)) return;
+      // Odaktaki düğmede Boşluk, düğmenin kendisini tetikler.
+      if (el?.tagName === 'BUTTON' && e.key === ' ') return;
+      const step = e.shiftKey ? 10 * FINE_STEP : FINE_STEP;
+      if (e.key === 'ArrowLeft') setDirection((d) => d + step);
+      else if (e.key === 'ArrowRight') setDirection((d) => d - step);
+      else if (e.key === 'ArrowUp') setPower((p) => Math.min(p + 0.1, MAX_POWER));
+      else if (e.key === 'ArrowDown') setPower((p) => Math.max(p - 0.1, MIN_POWER));
+      else if (e.key === ' ') shoot();
+      else if (e.key === 'Escape') skip();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [shoot]);
+
+  const summary = useMemo(() => {
+    if (!playback || playback.time < 0) return null;
+    const events = playback.result.events.filter((e) => e.time <= playback.time);
+    const cushions = events.filter((e) => e.type === 'ballCushion' && e.ball === shotCue).length;
+    const hits = events.filter(
+      (e) => e.type === 'ballBall' && (e.a === shotCue || e.b === shotCue),
+    ).length;
+    const progress = `${BALL_NAMES[shotCue] ?? ''}: ${String(cushions)} bant, ${String(hits)} top teması`;
+    return busy ? progress : `${progress}. ${describeOutcome(playback.outcome)}`;
+  }, [playback, busy, shotCue]);
+
+  const status = moving
+    ? 'Topları sürükleyerek yerleştir'
+    : busy
+      ? playback.playing
+        ? 'Toplar hareket ediyor'
+        : 'Duraklatıldı'
+      : !training && match.winner !== null
+        ? `${match.players[match.winner].name} kazandı!`
+        : playback
+          ? 'Toplar durdu'
+          : 'Nişan al ve vur';
+  const turn = training
+    ? 'Antrenman · beyaz top'
+    : match.winner !== null
+      ? `${match.players[match.winner].name} kazandı!`
+      : `Sıra: ${match.players[match.current].name} (${BALL_NAMES[CUE] ?? ''})`;
+  const scored = !busy && playback?.outcome.scored === true;
+  const doneShots = busy ? shots.length - 1 : shots.length;
+  const points = shots.slice(0, doneShots).filter((o) => o.scored).length;
+
+  return (
+    <main className="app">
+      <header className="hud">
+        <div className="brand">
+          <button type="button" className="back" onClick={onExit} aria-label="Ana menü">
+            ‹ Menü
+          </button>
+          <span className="mode-name">{training ? 'Antrenman' : '1v1 Offline'}</span>
+        </div>
+        {training ? (
+          <section className="scoreboard" data-testid="scoreboard">
+            <div className="stat" data-testid="training-points">
+              <span className="name">Sayı</span>
+              <strong className="points">{points}</strong>
+            </div>
+            <div className="stat" data-testid="training-shots">
+              <span className="name">Atış</span>
+              <strong className="points">{doneShots}</strong>
+            </div>
+            <div className="stat">
+              <span className="name">Başarı</span>
+              <strong className="points small">
+                {doneShots > 0 ? `%${String(Math.round((points / doneShots) * 100))}` : '–'}
+              </strong>
+            </div>
+          </section>
+        ) : (
+          <section className="scoreboard" data-testid="scoreboard">
+            {match.players.map((p, i) => (
+              <div
+                key={p.name}
+                className={i === match.current ? 'player active' : 'player'}
+                data-testid={`score-${String(i)}`}
+              >
+                <span
+                  className="chip"
+                  style={{ background: BALL_COLORS[p.cueBall] }}
+                  aria-hidden="true"
+                />
+                <span className="name">{p.name}</span>
+                <strong className="points">{match.scores[i]}</strong>
+              </div>
+            ))}
+            <div className="meta">
+              <span>
+                Hedef <b>{match.target}</b>
+              </span>
+              <span>
+                Istaka <b>{match.innings}</b>
+              </span>
+              <span>
+                Seri <b>{match.run}</b>
+              </span>
+            </div>
+          </section>
+        )}
+        <div className="menu">
+          {training ? (
+            <>
+              <label className="toggle" title="Falso dahil gerçek yolu gösterir">
+                <input
+                  type="checkbox"
+                  data-testid="path-toggle"
+                  checked={showPath}
+                  onChange={(e) => {
+                    setShowPath(e.target.checked);
+                  }}
+                />
+                Yol
+              </label>
+              <button type="button" className="tool" onClick={reset} disabled={busy}>
+                ⟲ Baştan
+              </button>
+              <button
+                type="button"
+                className="tool"
+                onClick={retry}
+                disabled={busy || !playback || moving}
+              >
+                ↺ Tekrar
+              </button>
+              <button
+                type="button"
+                className={moving ? 'tool on' : 'tool'}
+                onClick={toggleMove}
+                disabled={busy}
+                aria-pressed={moving}
+              >
+                ✥ {moving ? 'Bitti' : 'Taşı'}
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={reset}>
+              Yeni oyun
+            </button>
+          )}
+        </div>
+      </header>
+
+      <div className="status-row">
+        <p className="turn" data-testid="turn">
+          {turn}
+        </p>
+        <p className={scored ? 'status good' : 'status'} data-testid="status" aria-live="polite">
+          {status}
+        </p>
+        <p className="summary" data-testid="shot-summary">
+          {summary ?? ' '}
+        </p>
+      </div>
+
+      <div className="stage">
+        <canvas
+          ref={canvasRef}
+          data-testid="table-canvas"
+          className={moving ? 'moving' : canShoot ? 'aiming' : undefined}
+          style={{ aspectRatio: `${String(VIEW.width)} / ${String(VIEW.height)}` }}
+          aria-label="Bilardo masası: nişan almak için masaya dokunun veya sürükleyin"
+          onPointerDown={onAimStart}
+          onPointerMove={onAimMove}
+          onPointerUp={onAimEnd}
+          onPointerCancel={() => {
+            aiming.current = null;
+          }}
+        />
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
+      </div>
+
+      <section className="dock">
+        <div className="dock-left">
+          <SpinPicker value={spin} onChange={setSpin} disabled={!canShoot} />
+
+          <HitIndicator hit={aim?.hit ?? null} cueBall={CUE} idle={!canShoot} />
+
+          <div className="aim-fine">
+            <span className="label">İnce nişan</span>
+            <div className="row">
+              <HoldButton label="Sola çevir" disabled={!canShoot} onStep={turnLeft}>
+                ◀
+              </HoldButton>
+              <span className="angle" data-testid="angle">
+                {(((direction * 180) / Math.PI + 360) % 360).toFixed(1)}°
+              </span>
+              <HoldButton label="Sağa çevir" disabled={!canShoot} onStep={turnRight}>
+                ▶
+              </HoldButton>
+            </div>
+          </div>
+        </div>
+
+        <div className="dock-right">
+          <PowerBar
+            value={power}
+            min={MIN_POWER}
+            max={MAX_POWER}
+            onChange={setPower}
+            disabled={!canShoot}
+          />
+
+          <div className="actions">
+            {busy ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlayback((p) => (p ? { ...p, playing: !p.playing } : p));
+                  }}
+                >
+                  {playback.playing ? 'Duraklat' : 'Devam'}
+                </button>
+                <button type="button" onClick={skip}>
+                  Sona atla
+                </button>
+                <div className="speeds" role="group" aria-label="Oynatma hızı">
+                  {SPEEDS.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      className={s === speed ? 'on' : undefined}
+                      onClick={() => {
+                        setSpeed(s);
+                      }}
+                    >
+                      {s}×
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <button type="button" className="shoot" onClick={shoot} disabled={!canShoot}>
+                Vur
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <p className="hint">
+        Masaya basıp sürükleyerek nişan al · ←/→ ince ayar (Shift ile hızlı) · ↑/↓ güç · Boşluk vur
+      </p>
+      {DEV && <PhysicsPanel value={params} onChange={setParams} disabled={busy} />}
+    </main>
+  );
+}
+
+/** Istaka topunun, ikinci topa değene ya da 6 s dolana kadarki gerçek yolu. */
+function previewPath(
+  world: WorldState,
+  cue: number,
+  direction: number,
+  power: number,
+  spin: Spin,
+  params: PhysicsParams,
+): Vec2[] | null {
+  const ball = world.balls[cue];
+  if (!ball) return null;
+  try {
+    const shot = { direction, speed: power, side: spin.side, height: spin.height };
+    const balls = world.balls.map((b, i) => (i === cue ? strike(ball.position, shot, params) : b));
+    const result = simulate({ time: 0, balls }, { frameEvery: 4, params, maxTime: 6 });
+    const touched = new Set<number>();
+    let end = result.final.time;
+    for (const e of result.events) {
+      if (e.type !== 'ballBall' || (e.a !== cue && e.b !== cue)) continue;
+      touched.add(e.a === cue ? e.b : e.a);
+      if (touched.size === 2) {
+        end = e.time;
+        break;
+      }
+    }
+    const pts: Vec2[] = [];
+    for (const f of result.frames) {
+      if (f.time > end) break;
+      const p = f.balls[cue]?.position;
+      if (p) pts.push(p);
+    }
+    const last = frameAt(result, end).balls[cue]?.position;
+    if (last) pts.push(last);
+    return pts;
+  } catch {
+    return null;
+  }
+}

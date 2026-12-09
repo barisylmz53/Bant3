@@ -72,7 +72,7 @@ export function HitIndicator({
       </svg>
       <div className="hit-text">
         <strong data-testid="hit-label">{label}</strong>
-        {hit && (
+        {hit && !idle && (
           <small>
             {BALL_NAMES[hit.ball]} · {sideText} · {cut}°
           </small>

@@ -4,8 +4,18 @@ Son güncelleme: 2026-12-09
 
 ## Şu anki durum
 
-**Faz 7 (telefon) tamamlandı.** Oyun yatay telefon ekranı ve dokunmatik kontrol için düzenlendi; ana
-ekrana eklenebilir (PWA). Geçici paylaşım linki için `share` Compose profili eklendi (ADR-0013).
+**Faz 8 (ana menü ve antrenman) tamamlandı.** Uygulama ana menüyle açılır: Antrenman, 1v1 Offline,
+Online (yakında). Antrenmanda Baştan, Tekrar ve Taşı var. Telefon linki kullanıcı onayıyla güncellenir.
+
+## Faz 8: yapılanlar
+
+- Ana menü (`Menu.tsx`): mod kartları, "Nasıl oynanır?" penceresi; Online backend gerektirdiği için
+  "Yakında" (ADR-0006/AGENTS: backend yok)
+- Oyun ekranı `Game.tsx` (eski `App.tsx`), `App.tsx` ekranlar arası geçiş; her oyun temiz durumla başlar
+- Antrenman: beyaz top, Sayı/Atış/Başarı sayacı, falso dahil yol önizlemesi (yalnızca antrenmanda),
+  Baştan, Tekrar (son atıştan önceki dizilim; nişan, güç, falso korunur), Taşı (3 top da sürüklenir)
+- `src/game/placement.ts`: masaya sıkıştırma, top seçme, çakışmasız yerleştirme. 5 unit test.
+- Testler: 96 unit/integration, 8 Playwright E2E. Bulut Docker'da geçti.
 
 ## Faz 7: yapılanlar
 
