@@ -32,11 +32,29 @@ Son güncelleme: 2026-12-09
 
 ### Windows masaüstünde
 
-Masaüstündeki doğrulama sonuçları aşağıya eklenecek.
+Windows 11 Pro, Ryzen 5 5600 (12 thread), 16 GB RAM; Docker Desktop 29.10.1 (WSL2 backend,
+Compose v5.8.1), Git 2.56.1. Repo `C:\ClaudeAI\Bant3`. Host'a Node/npm kurulmadı.
+
+| Kontrol                                                | Sonuç                                                                             |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `docker compose up -d --build`                         | İlk build ~33 sn; Vite 8.4.2 hazır                                                |
+| Port eşlemesi                                          | Yalnızca `127.0.0.1:5173->5173/tcp`                                               |
+| `curl http://127.0.0.1:5173`                           | `<title>Bant3</title>` döndü                                                      |
+| Hot reload (`DEV_WATCH_POLLING=false`)                 | **Yansımadı**: `C:\` bind mount'unda dosya olayı container'a ulaşmıyor            |
+| Hot reload (`DEV_WATCH_POLLING=true`)                  | Yansıdı (`hmr update /src/app/App.tsx`); varsayılan artık `true`                  |
+| `npm run check` (lint, format, typecheck, test, build) | Geçti: 3 dosya, 7 test; toplam ~8 sn                                              |
+| `--profile e2e run --rm e2e`                           | Geçti: 1 test (sürüm kontrolü 1.65.2 uyumlu); ~38 sn (imaj indirme dahil)         |
+| E2E sonrası container                                  | Silindi; yalnızca `bant3-app-1` çalışıyor                                         |
+| Dev container boşta (polling açık)                     | ~67 MiB / 1 GiB RAM, ~%2 CPU                                                      |
+| Disk                                                   | `bant3-dev:local` 546 MB, Playwright imajı 3,65 GB, `node_modules` volume ~154 MB |
 
 ## Bilinen sorunlar
 
 - GitHub Actions iş akışı henüz GitHub'da çalıştırılmadı (push onay bekliyor).
+- Windows'ta repo `C:\` altındayken hot reload polling ile çalışır (boşta ~%2 CPU). Repo WSL2
+  dosya sistemine taşınırsa polling kapatılabilir.
+- Playwright imajı 3,65 GB; yalnızca E2E için indirilir, `docker compose down --rmi all` ile değil
+  `docker image rm mcr.microsoft.com/playwright:v1.65.2-noble` ile tek başına silinebilir.
 - TypeScript 7 yerine 6.0.3 kullanılıyor: typescript-eslint 8.75 yalnızca `<6.1` destekliyor (ADR-0003).
 
 ## Sonraki adım

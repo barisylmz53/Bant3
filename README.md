@@ -25,10 +25,10 @@ docker compose up -d        # ilk seferde imaj build edilir
 
 Uygulama: **http://localhost:5173** (yalnızca `127.0.0.1` üzerinden erişilebilir).
 
-> Windows notu: En iyi hot reload performansı için repoyu WSL2 dosya sistemi içinde
-> tutun (ör. `\\wsl$\Ubuntu\home\<kullanıcı>\Bant3`). Repo `C:\` altında ise ve kaydettiğiniz
-> değişiklik tarayıcıya yansımıyorsa `.env` içinde `DEV_WATCH_POLLING=true` yapıp
-> `docker compose up -d` ile yeniden başlatın.
+> Windows notu: Repo `C:\` altındayken Windows dosya değişiklikleri container'a bildirilmez,
+> bu yüzden varsayılan `DEV_WATCH_POLLING=true`'dur (masaüstünde doğrulandı; boşta ~%2 CPU).
+> Repoyu WSL2 dosya sistemi içinde tutarsanız (ör. `\\wsl$\Ubuntu\home\<kullanıcı>\Bant3`)
+> `.env` içinde `DEV_WATCH_POLLING=false` yapıp `docker compose up -d` ile yeniden başlatabilirsiniz.
 
 ## Komutlar
 
@@ -70,7 +70,7 @@ E2E raporu: `playwright-report/index.html`.
 | Belirti                                 | Çözüm                                                                                                                                |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `port is already allocated`             | `.env` içinde `APP_PORT=5174` yapın, adres `http://localhost:5174` olur.                                                             |
-| Değişiklikler tarayıcıya yansımıyor     | `.env` içinde `DEV_WATCH_POLLING=true`, sonra `docker compose up -d`.                                                                |
+| Değişiklikler tarayıcıya yansımıyor     | `.env` içinde `DEV_WATCH_POLLING=true` olduğundan emin olun, sonra `docker compose up -d`.                                           |
 | `Cannot find module ...`                | `docker compose down`, `docker volume rm bant3_node_modules`, `docker compose up -d --build`. Yalnızca bu projenin volume'unu siler. |
 | `EACCES: permission denied` (Linux/WSL) | Repo klasörünün sahibi uid 1000 olmalı: `sudo chown -R 1000:1000 .`                                                                  |
 | Playwright sürüm uyuşmazlığı            | `compose.yaml` içindeki imaj etiketini `@playwright/test` sürümüyle eşitleyin.                                                       |
