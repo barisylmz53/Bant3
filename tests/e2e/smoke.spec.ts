@@ -44,6 +44,29 @@ test('vuruş yapılır, toplar hareket eder ve durur', async ({ page }) => {
   await expect(page.getByTestId('status')).toHaveText('Toplar durdu');
   await expect(page.getByTestId('shot-summary')).toContainText(/beyaz: \d+ bant, \d+ top teması/);
 
+  await expect(page.getByTestId('shot-summary')).toContainText(/Sayı/);
+
   // Bitişte yeni vuruş yapılabilir.
   await expect(page.getByRole('button', { name: 'Vur' })).toBeEnabled();
+});
+
+test('kaçırılan vuruşta sıra Oyuncu 2 (sarı) ye geçer, Yeni oyun sıfırlar', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('turn')).toHaveText('Sıra: Oyuncu 1 (beyaz)');
+  const canvas = page.getByTestId('table-canvas');
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error('canvas yok');
+
+  // Çok yavaş, alt banda doğru: hiçbir topa ulaşamaz, sayı olamaz.
+  await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.95);
+  await page.getByTestId('power').fill('0.5');
+  await page.getByRole('button', { name: 'Vur' }).click();
+  await page.getByRole('button', { name: 'Sona atla' }).click();
+
+  await expect(page.getByTestId('shot-summary')).toContainText('Sayı değil');
+  await expect(page.getByTestId('turn')).toHaveText('Sıra: Oyuncu 2 (sarı)');
+  await expect(page.getByTestId('score-0')).toContainText('0');
+
+  await page.getByRole('button', { name: 'Yeni oyun' }).click();
+  await expect(page.getByTestId('turn')).toHaveText('Sıra: Oyuncu 1 (beyaz)');
 });

@@ -1,10 +1,11 @@
 # Bant3
 
 3 bant karambol bilardosu için fizik tabanlı simülasyon ve yapay zekâ platformu.
-Şu anki durum: **Faz 3** tamamlandı: fizik motoru, çarpışmalar ve tarayıcıda vuruş arayüzü. Ayrıntı: [docs/PROGRESS.md](docs/PROGRESS.md).
+Şu anki durum: **Faz 4** tamamlandı: fizik motoru, çarpışmalar, vuruş arayüzü ve iki oyunculu 3 bant oyunu. Ayrıntı: [docs/PROGRESS.md](docs/PROGRESS.md).
 
 **Kullanım:** Fareyi masada gezdirerek nişan alın, gücü ve falso noktasını (sağdaki top) seçin, **Vur**'a basın.
-Beyaz top ıstaka topudur.
+Oyuncu 1 beyazla, Oyuncu 2 sarıyla oynar. Sayı için ıstaka topu iki topa da değmeli ve ikincisine
+değmeden önce en az 3 banda çarpmalıdır. Sayıda aynı oyuncu devam eder, kaçırınca sıra geçer.
 
 ## Docker-first
 

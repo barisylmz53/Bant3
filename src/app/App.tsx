@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { BALL_NAMES, openingLayout } from '../game/layout';
+import { applyShot, currentCueBall, newMatch, type MatchState } from '../game/match';
+import { describeOutcome, evaluateShot, type ShotOutcome } from '../game/rules';
 import {
   DEFAULT_PARAMS,
   MATCH_TABLE,
@@ -15,18 +17,21 @@ import { SpinPicker, type Spin } from './SpinPicker';
 
 const CANVAS_WIDTH = 960;
 const CANVAS_HEIGHT = 520;
-const CUE = 0;
 const SPEEDS = [0.25, 0.5, 1, 2, 4] as const;
 
 interface Playback {
   readonly result: SimulationResult;
   readonly time: number;
   readonly playing: boolean;
+  /** Vuruştan önceki maç durumu ve vuruşun sonucu */
+  readonly before: MatchState;
+  readonly outcome: ShotOutcome;
 }
 
 export function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [world, setWorld] = useState<WorldState>(() => openingLayout());
+  const [startMatch, setStartMatch] = useState<MatchState>(() => newMatch());
   const [direction, setDirection] = useState(0.15);
   const [power, setPower] = useState(3);
   const [spin, setSpin] = useState<Spin>({ side: 0, height: 0 });
@@ -38,6 +43,14 @@ export function App() {
   const shown = playback ? frameAt(playback.result, playback.time) : world;
   // Toplar durduğunda bir sonraki vuruşun başlangıcı: son vuruşun bitiş durumu.
   const resting = playback ? playback.result.final : world;
+  // Maç durumu: vuruş bitince sonucu uygulanmış hâli (türetilmiş, efekt yok).
+  const match = playback
+    ? busy
+      ? playback.before
+      : applyShot(playback.before, playback.outcome)
+    : startMatch;
+  const CUE = currentCueBall(match);
+  const shotCue = playback ? currentCueBall(playback.before) : CUE;
 
   // Oynatma döngüsü: gerçek zaman × hız kadar ilerler; fizik önceden hesaplandı.
   useEffect(() => {
@@ -76,7 +89,7 @@ export function App() {
       trails,
       ...(busy ? {} : { aim: { ball: CUE, direction, length: 0.6 } }),
     });
-  }, [shown, trails, busy, direction]);
+  }, [shown, trails, busy, direction, CUE]);
 
   const aimAt = (e: PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -92,15 +105,16 @@ export function App() {
 
   const shoot = () => {
     const cue = resting.balls[CUE];
-    if (busy || !cue) return;
+    if (busy || !cue || match.winner !== null) return;
     try {
       const shot = { direction, speed: power, side: spin.side, height: spin.height };
       const balls = resting.balls.map((b, i) =>
         i === CUE ? strike(cue.position, shot, DEFAULT_PARAMS) : b,
       );
       const result = simulate({ time: 0, balls }, { frameEvery: 4 });
+      const outcome = evaluateShot(result.events, CUE);
       setError(null);
-      setPlayback({ result, time: 0, playing: true });
+      setPlayback({ result, time: 0, playing: true, before: match, outcome });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -109,15 +123,19 @@ export function App() {
   const reset = () => {
     setPlayback(null);
     setWorld(openingLayout());
+    setStartMatch(newMatch());
   };
 
   const summary = useMemo(() => {
     if (!playback) return null;
     const events = playback.result.events.filter((e) => e.time <= playback.time);
-    const cushions = events.filter((e) => e.type === 'ballCushion' && e.ball === CUE).length;
-    const hits = events.filter((e) => e.type === 'ballBall' && (e.a === CUE || e.b === CUE)).length;
-    return `${BALL_NAMES[CUE]}: ${String(cushions)} bant, ${String(hits)} top teması`;
-  }, [playback]);
+    const cushions = events.filter((e) => e.type === 'ballCushion' && e.ball === shotCue).length;
+    const hits = events.filter(
+      (e) => e.type === 'ballBall' && (e.a === shotCue || e.b === shotCue),
+    ).length;
+    const progress = `${BALL_NAMES[shotCue] ?? ''}: ${String(cushions)} bant, ${String(hits)} top teması`;
+    return busy ? progress : `${progress}. ${describeOutcome(playback.outcome)}`;
+  }, [playback, busy, shotCue]);
 
   const status = busy
     ? playback.playing
@@ -126,10 +144,30 @@ export function App() {
     : playback
       ? 'Toplar durdu'
       : 'Nişan al ve vur';
+  const turn =
+    match.winner !== null
+      ? `${match.players[match.winner].name} kazandı!`
+      : `Sıra: ${match.players[match.current].name} (${BALL_NAMES[currentCueBall(match)] ?? ''})`;
 
   return (
     <main className="app">
       <h1>Bant3</h1>
+      <section className="scoreboard" data-testid="scoreboard">
+        {match.players.map((p, i) => (
+          <div
+            key={p.name}
+            className={i === match.current ? 'player active' : 'player'}
+            data-testid={`score-${String(i)}`}
+          >
+            <span className={`chip ball-${String(p.cueBall)}`} />
+            {p.name}: <strong>{match.scores[i]}</strong>
+          </div>
+        ))}
+        <small>
+          Hedef {match.target} · Istaka {match.innings} · Seri {match.run}
+        </small>
+      </section>
+      <p data-testid="turn">{turn}</p>
       <p data-testid="status" aria-live="polite">
         {status}
       </p>
@@ -171,7 +209,12 @@ export function App() {
         <SpinPicker value={spin} onChange={setSpin} disabled={busy} />
 
         <div className="control buttons">
-          <button type="button" className="primary" onClick={shoot} disabled={busy}>
+          <button
+            type="button"
+            className="primary"
+            onClick={shoot}
+            disabled={busy || match.winner !== null}
+          >
             Vur
           </button>
           <button
@@ -193,7 +236,7 @@ export function App() {
             Sona atla
           </button>
           <button type="button" onClick={reset}>
-            Yeniden diz
+            Yeni oyun
           </button>
           <label>
             Hız{' '}

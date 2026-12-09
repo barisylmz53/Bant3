@@ -101,3 +101,36 @@ button.primary {
 .error {
   color: #ff7b72;
 }
+
+.scoreboard {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+
+.player {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+}
+
+.player.active {
+  border-color: #2d6cdf;
+}
+
+.chip {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.ball-0 {
+  background: #f4f1e8;
+}
+
+.ball-1 {
+  background: #f2c230;
+}

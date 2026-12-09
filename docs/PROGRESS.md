@@ -4,8 +4,19 @@ Son güncelleme: 2026-12-09
 
 ## Şu anki durum
 
-**Faz 3 (görselleştirme ve vuruş arayüzü) tamamlandı.** Tarayıcıda 3 top açılış diziliminde görünür;
-fareyle nişan alınır, güç ve falso seçilip vurulur, vuruş animasyonla oynatılır. Oyun kuralları (Faz 4) henüz yok.
+**Faz 4 (3 bant kuralları ve skor) tamamlandı.** İki oyunculu oyun oynanabilir: sayı kararı, sıra, skor,
+hedef sayıya ulaşan kazanır.
+
+## Faz 4: yapılanlar
+
+- `src/game/rules.ts`: `evaluateShot` (ıstaka topu iki obje topa değmeli, ikinciye değmeden önce ≥ 3 bant),
+  `describeOutcome`
+- `src/game/match.ts`: iki oyuncu (beyaz/sarı), sıra, seri, ıstaka sayısı, hedef (varsayılan 15), kazanan
+- Arayüz: skor tablosu, sıra göstergesi, vuruş sonucu ("Sayı!" / "Sayı değil: ..."), Yeni oyun
+- Testler: 78 unit/integration (kural senaryoları, maç durumu, gerçek simülasyonla 3 ve 5 bantlı sayı),
+  3 Playwright E2E. Bulut Docker'da geçti.
+- Kapsam dışı (şimdilik): faul kuralları (topa değmeden önce bant vb. karambolde faul değildir), donmuş
+  toplar, açılış vuruşunda kırmızıya önce vurma zorunluluğu
 
 ## Faz 3: yapılanlar
 
@@ -82,7 +93,8 @@ Compose v5.8.1), Git 2.56.1. Repo `C:\ClaudeAI\Bant3`. Host'a Node/npm kurulmad�
 
 ## Bilinen sorunlar
 
-- Fizik parametreleri (sürtünme, restitüsyon) yaklaşık; kalibrasyon Faz 5'te.
+- Fizik parametreleri (sürtünme, restitüsyon) yaklaşık; kalibrasyon Faz 5'te. Bantlarda enerji kaybı fazla
+  görünüyor: 3 bantlı sayı yapmak için güçlü vuruş gerekiyor.
 - Windows'ta repo `C:\` altındayken hot reload polling ile çalışır (boşta ~%2 CPU). Repo WSL2
   dosya sistemine taşınırsa polling kapatılabilir.
 - Playwright imajı 3,65 GB; yalnızca E2E için indirilir, `docker compose down --rmi all` ile değil
@@ -91,4 +103,4 @@ Compose v5.8.1), Git 2.56.1. Repo `C:\ClaudeAI\Bant3`. Host'a Node/npm kurulmad�
 
 ## Sonraki adım
 
-Faz 4: 3 bant oyun kuralları ve skor (bkz. ROADMAP).
+Faz 5: kalibrasyon ve gerçekçilik (bkz. ROADMAP).
