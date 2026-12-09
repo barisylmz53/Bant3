@@ -1,0 +1,4 @@
+# Windows'ta CRLF dönüşümü shell script'lerini ve Prettier kontrolünü bozmasın.
+* text=auto eol=lf
+*.png binary
+*.ico binary

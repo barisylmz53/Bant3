@@ -1,0 +1,56 @@
+# Bant3 Docker Compose
+#   Geliştirme:   docker compose up -d        → http://localhost:5173
+#   Kontroller:   docker compose run --rm app npm run check
+#   E2E testleri: docker compose --profile e2e run --rm e2e
+# Ayrıntılar: README.md
+name: bant3
+
+x-common: &common
+  init: true
+  env_file:
+    - path: .env
+      required: false
+  volumes:
+    - .:/app
+    - node_modules:/app/node_modules
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+  app:
+    <<: *common
+    build:
+      context: .
+      target: dev
+    image: bant3-dev:local
+    ports:
+      # Yalnızca bu bilgisayardan erişilebilir.
+      - '127.0.0.1:${APP_PORT:-5173}:5173'
+    environment:
+      DEV_WATCH_POLLING: ${DEV_WATCH_POLLING:-false}
+    mem_limit: ${APP_MEM_LIMIT:-1g}
+    cpus: ${APP_CPUS:-2}
+
+  # Yalnızca test sırasında çalışır, işlem bitince --rm ile silinir.
+  e2e:
+    <<: *common
+    profiles: ['e2e']
+    # Sürüm package.json içindeki @playwright/test ile aynı olmalı.
+    # Kontrol: scripts/check-playwright-version.mjs
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    working_dir: /app
+    user: '1000:1000'
+    ipc: host
+    environment:
+      CI: ${CI:-false}
+      HOME: /tmp
+      NPM_CONFIG_UPDATE_NOTIFIER: 'false'
+    entrypoint: ['/app/scripts/docker-entrypoint.sh']
+    command: ['sh', '-c', 'node scripts/check-playwright-version.mjs && npx playwright test']
+    mem_limit: ${E2E_MEM_LIMIT:-2g}
+    cpus: ${E2E_CPUS:-2}
+
+volumes:
+  node_modules:

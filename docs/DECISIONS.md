@@ -1,0 +1,58 @@
+# Mimari karar kayıtları (ADR)
+
+Biçim: Tarih · Durum · Bağlam · Karar · Alternatifler · Sonuçlar.
+
+## ADR-0001: Tek paket React + Vite, saf TS fizik motoru
+
+- **Tarih:** 2026-12-09 · **Durum:** Kabul
+- **Bağlam:** Fizik motoru UI'dan bağımsız, headless ve deterministik olmalı.
+- **Karar:** Tek npm paketi; `src/physics` saf TypeScript, ESLint ile katman sınırları.
+- **Alternatifler:** Monorepo (Nx, Turborepo, workspaces): tek uygulama için gereksiz.
+  Hazır fizik motorları (Matter.js, Planck.js, Rapier): falso ve bant modelini ifade edemez,
+  determinizm ve kalibrasyon kontrolü zayıf.
+- **Sonuçlar:** İleride Python/RL gerekirse motor Node'da toplu çalıştırılabilir veya port edilir.
+
+## ADR-0002: Docker-first geliştirme
+
+- **Tarih:** 2026-12-09 · **Durum:** Kabul
+- **Bağlam:** Host bilgisayara (Windows) mümkün olduğunca az yazılım kurulmalı.
+- **Karar:** Host'ta yalnızca Docker Desktop, WSL2, Git. Tüm araçlar container içinde.
+  `node_modules` named volume içinde; entrypoint lock file hash'i değişince `npm ci` çalıştırır.
+  Port yalnızca `127.0.0.1`. Container'lar `cap_drop: ALL`, `no-new-privileges`, root olmayan
+  kullanıcı, bellek/CPU sınırı ile çalışır.
+- **Alternatifler:** Dev Containers (VS Code'a bağlı, kullanıcının IDE seçimini kısıtlar);
+  host'ta Node (kurulum gerektirir).
+- **Sonuçlar:** `npm` komutları `docker compose run --rm app ...` ile çalışır.
+
+## ADR-0003: TypeScript 6.0.3
+
+- **Tarih:** 2026-12-09 · **Durum:** Kabul
+- **Bağlam:** Son sürüm TypeScript 7.0.2, ancak typescript-eslint 8.75.0 `>=4.8.4 <6.1.0` destekliyor.
+- **Karar:** TypeScript 6.0.3'e sabitle.
+- **Alternatifler:** TS 7 + type-aware lint kurallarını kapatmak.
+- **Sonuçlar:** typescript-eslint TS 7 desteği yayınlayınca yeni ADR ile geçilecek.
+
+## ADR-0004: Node.js 24 LTS
+
+- **Tarih:** 2026-12-09 · **Durum:** Kabul
+- **Karar:** `node:24.23.0-bookworm-slim`, digest ile sabit. Vite 8, Vitest 5, ESLint 10 Node 24'ü destekliyor.
+- **Alternatifler:** Node 26 LTS (daha yeni; ekosistem uyumu daha az denenmiş).
+
+## ADR-0005: E2E ayrı Compose profilinde, resmi Playwright imajıyla
+
+- **Tarih:** 2026-12-09 · **Durum:** Kabul
+- **Karar:** `e2e` servisi `profiles: [e2e]`, yalnızca `run --rm` ile çalışır. İmaj sürümü
+  `@playwright/test` ile aynı; script test öncesi kontrol eder. Playwright kendi preview sunucusunu başlatır.
+- **Alternatifler:** Dev imajına Chromium kurmak (dev imajı ~500 MB büyür ve her zaman çalışır).
+
+## ADR-0006: Production deployment ertelendi
+
+- **Tarih:** 2026-12-09 · **Durum:** Kabul
+- **Karar:** nginx/production imajı ihtiyaç olana kadar eklenmez. `npm run build` statik `dist/` üretir.
+
+## ADR-0007: Fixed timestep fizik
+
+- **Tarih:** 2026-12-09 · **Durum:** Kabul
+- **Karar:** Varsayılan 1 ms sabit adım, adım içi analitik çarpışma zamanı.
+- **Alternatifler:** Tam olay tabanlı (event-driven) simülasyon: daha kesin ve hızlı, RL için
+  avantajlı; gerekirse Faz 5 sonrası yeniden değerlendirilecek.
