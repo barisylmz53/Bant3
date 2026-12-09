@@ -13,14 +13,9 @@ kapanmaz. Her fazın sonunda bir kapı (gate) vardır.
 | 5     | Kalibrasyon: parametreleri gerçek vuruşlarla karşılaştırma, masse                        | Kalibrasyon raporu                                           | Planlandı                  |
 | Sonra | Vuruş optimizasyonu, AI önerileri, RL, kamera analizi, production deployment             | Ayrı planlanacak                                             | -                          |
 
-## Faz 5 görevleri (taslak)
+## Faz 5'ten kalanlar (geri bildirime göre)
 
-1. Ölçüm: gerçek vuruş videolarından (masa üstten) top yolları ve süreler; ya da literatür değerleri
-2. Parametre kalibrasyonu: μs, μr, μsp, bant restitüsyonu/sürtünmesi (headless arama)
-3. Bant modeli: Mathavan modelini değerlendir (karambolde uzun vuruşlar için önemli)
-4. Masse ve ıstaka eğimi, squirt
-5. Kalibrasyon raporu ve golden testlerin bilinçli güncellemesi
-
-Not: Şu anki parametrelerle 4 m/s civarı vuruşlar açılış diziliminden 3 bantlı sayı üretmekte zorlanıyor
-(1440 vuruşluk taramada yalnızca 5,5 m/s vuruşlarda 4 sayı bulundu); bu, bant enerji kaybının fazla
-olabileceğine işaret ediyor ve Faz 5'in ilk konusu.
+1. Ölçüm: masanın üstten çekilmiş vuruş videolarından yol, süre ve bant sayısı; `calibrate` raporuyla karşılaştırma
+2. Bant modeli: Han 2005 / Mathavan modelini değerlendir (bant başına hız kaybı)
+3. Masse, ıstaka eğimi, squirt
+4. Sonra: vuruş optimizasyonu (headless arama), AI önerileri, RL ortamı, kamera analizi

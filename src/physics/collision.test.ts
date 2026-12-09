@@ -98,24 +98,44 @@ describe('top-top çarpışması', () => {
 });
 
 describe('top-bant çarpışması', () => {
-  it('dik gelen yuvarlanan top e·v hızla, açısı değişmeden geri döner', () => {
+  it('dik gelen yuvarlanan top yaklaşık e·v hızla, açısı değişmeden geri döner', () => {
     const v = 1.5;
     const rolling = strike(vec2(1, 0.7), { direction: 0, speed: v, side: 0, height: 0.4 }, P);
     const out = resolveCushion(rolling, 'right', H, P);
-    expect(out.velocity.x).toBeCloseTo(-P.cushionRestitution * v, 12);
+    // Dikey sürtünme impulsunun yatay bileşeni (−sinθ k̂) normal hızı biraz değiştirebilir.
+    const sin = (H - R) / R;
+    const jn = (1 + P.cushionRestitution) * P.mass * v;
+    expect(out.velocity.x).toBeLessThan(0);
+    expect(Math.abs(out.velocity.x + P.cushionRestitution * v)).toBeLessThanOrEqual(
+      (P.cushionFriction * jn * sin) / P.mass + 1e-12,
+    );
     expect(out.velocity.y).toBeCloseTo(0, 12);
   });
 
-  it('spinsiz eğik geliş: teğet hız sürtünme kadar azalır', () => {
-    const b0 = ball(1, 0.7, 1, 1);
-    const out = resolveCushion(b0, 'right', H, P);
-    const jn = (1 + P.cushionRestitution) * P.mass * 1;
-    const sin = (H - R) / R;
-    const slip = 1; // ω = 0: temas noktası kayması teğet hıza eşit
-    const jt = Math.min(P.cushionFriction * jn, (2 / 7) * P.mass * slip);
-    expect(out.velocity.x).toBeCloseTo(-P.cushionRestitution, 12);
-    expect(out.velocity.y).toBeCloseTo(1 - jt / P.mass, 12);
-    expect(sin).toBeGreaterThan(0);
+  it('spinsiz eğik geliş: bant boyunca hız azalır ama yön değiştirmez', () => {
+    const out = resolveCushion(ball(1, 0.7, 1, 1), 'right', H, P);
+    expect(out.velocity.x).toBeLessThan(0);
+    expect(out.velocity.y).toBeLessThan(1);
+    expect(out.velocity.y).toBeGreaterThan(0);
+  });
+
+  it('bant, dik gelen yuvarlanan topun üst spinini azaltır', () => {
+    const rolling = strike(vec2(1, 0.7), { direction: 0, speed: 2, side: 0, height: 0.4 }, P);
+    const out = resolveCushion(rolling, 'right', H, P);
+    expect(Math.abs(out.angularVelocity.y)).toBeLessThan(Math.abs(rolling.angularVelocity.y));
+  });
+
+  it('bant sürtünmesi toplamda μc·Jn sınırını aşmaz', () => {
+    fc.assert(
+      fc.property(arbV, arbV, arbSpin, (vx, vy, w) => {
+        const b0 = ball(1, 0.7, Math.abs(vx) + 0.1, vy, vec3(w.x, w.y, w.z));
+        const out = resolveCushion(b0, 'right', H, P);
+        const jn = (1 + P.cushionRestitution) * P.mass * b0.velocity.x;
+        const dvy = Math.abs(out.velocity.y - b0.velocity.y) * P.mass;
+        expect(dvy).toBeLessThanOrEqual(P.cushionFriction * jn * (1 + 1e-9));
+      }),
+      { numRuns: 200 },
+    );
   });
 
   it('sağ falso, dik gelen topu vuran kişinin sağına açar', () => {

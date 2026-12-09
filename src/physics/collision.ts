@@ -48,9 +48,11 @@ export function cushionNormal(c: Cushion): Vec2 {
 /**
  * Top-bant çarpışması. Temas noktası, top merkezinin cushionHeight − R üstünde,
  * bant yönünde: rc = R (cosθ k̂ + sinθ ẑ), sinθ = (h − R)/R.
- * - Normal: v·k̂ → −e·(v·k̂)
- * - Bant boyunca sürtünme: temas noktasının kayma hızına zıt,
- *   |Jt| = min(μc·Jn, (2/7)·m·|kayma|) (kaymayı en fazla durdurur)
+ * - Normal: v·k̂ → −e·(v·k̂), merkezden geçer (tork yok)
+ * - Sürtünme temas düzleminde iki eksende: bant boyunca (s) ve bant yüzeyinde
+ *   dikey (t = −sinθ k̂ + cosθ ẑ). Her eksende impuls o eksendeki kaymayı en fazla
+ *   durdurur; toplam büyüklük μc·Jn ile sınırlıdır. Dikey eksendeki sürtünme
+ *   bandın topun üst spinini (ωy) kırmasını modeller.
  */
 export function resolveCushion(
   ball: BallState,
@@ -66,15 +68,26 @@ export function resolveCushion(
   const cos = Math.sqrt(Math.max(0, 1 - sin * sin));
   const rc = vec3(p.radius * cos * k.x, p.radius * cos * k.y, p.radius * sin);
   const jn = (1 + p.cushionRestitution) * p.mass * vn;
-  // Gerçek temas normali merkezden geçer: normal impuls tork üretmez.
   const afterNormal = applyImpulse(ball, vec3(-k.x * jn, -k.y * jn, 0), vec3(0, 0, 0), p);
 
-  const s = vec3(-k.y, k.x, 0); // bant boyunca birim teğet
-  const slip = dot3(pointVelocity(afterNormal, rc), s);
-  const jt = Math.min(p.cushionFriction * jn, (2 / 7) * p.mass * Math.abs(slip));
-  const friction = scale3(s, -Math.sign(slip) * jt);
-
-  return applyImpulse(afterNormal, friction, rc, p);
+  const s = vec3(-k.y, k.x, 0); // bant boyunca
+  const t = vec3(-sin * k.x, -sin * k.y, cos); // bant yüzeyinde yukarı
+  const vc = pointVelocity(afterNormal, rc);
+  const slipS = dot3(vc, s);
+  const slipT = dot3(vc, t);
+  // Eksen başına kaymayı durduran impuls: 1/m_eff = (yatay bileşen)²/m + R²/I
+  const rot = 5 / (2 * p.mass); // R²/I
+  const stopS = Math.abs(slipS) / (1 / p.mass + rot);
+  const stopT = Math.abs(slipT) / ((sin * sin) / p.mass + rot);
+  let js = -Math.sign(slipS) * stopS;
+  let jt = -Math.sign(slipT) * stopT;
+  const limit = p.cushionFriction * jn;
+  const mag = Math.hypot(js, jt);
+  if (mag > limit) {
+    js *= limit / mag;
+    jt *= limit / mag;
+  }
+  return applyImpulse(afterNormal, add3(scale3(s, js), scale3(t, jt)), rc, p);
 }
 
 /**

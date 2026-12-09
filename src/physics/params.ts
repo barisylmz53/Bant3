@@ -31,11 +31,11 @@ export const DEFAULT_PARAMS: PhysicsParams = Object.freeze({
   gravity: 9.81,
   muSlide: 0.2,
   muRoll: 0.01,
-  muSpin: 0.01,
-  ballRestitution: 0.94,
-  ballFriction: 0.06,
-  cushionRestitution: 0.8,
-  cushionFriction: 0.2,
+  muSpin: 0.0137,
+  ballRestitution: 0.95,
+  ballFriction: 0.05,
+  cushionRestitution: 0.85,
+  cushionFriction: 0.15,
 });
 
 /** Atalet momenti katsayısı: dolu küre için I = (2/5) m R². */

@@ -88,3 +88,16 @@ Biçim: Tarih · Durum · Bağlam · Karar · Alternatifler · Sonuçlar.
   sona atlama basittir, determinizm korunur. Hesap süresi (~50 ms) fark edilmez.
 - **Alternatifler:** Canlı accumulator (ileride etkileşimli/çok uzun simülasyonda gerekebilir);
   Web Worker (hesap süresi büyürse).
+
+## ADR-0011: Faz 5 kalibrasyonu: literatür değerleri ve iki eksenli bant sürtünmesi
+
+- **Tarih:** 2026-12-09 · **Durum:** Kabul
+- **Bağlam:** Faz 4'te 4 m/s vuruşlar açılış diziliminden neredeyse hiç sayı üretmiyordu. Analiz: bant
+  modeli yalnızca bant boyunca sürtünme uyguluyordu; top banttan dönünce üst spinini koruyor, ters yönde
+  kayarak hızının ~%60'ını kaybediyordu.
+- **Karar:** Bant sürtünmesi temas düzleminde iki eksenli yapıldı (üst spini kırar). Parametreler pooltool'un
+  karambol ön ayarına çekildi (e_c 0,85, μ_c 0,15, μsp 0,0137, e_b 0,95, μ_b 0,05). Arayüze parametre paneli,
+  `npm run calibrate` rapor komutu eklendi. Golden dosyaları ve kural testlerindeki vuruşlar bu yüzden güncellendi.
+- **Alternatifler:** Mathavan/Han bant modeli (daha gerçekçi, sayısal integrasyon gerekir); ölçüm verisi
+  olmadan parametreleri "oynanabilirlik" için zorlamak (gerçekçilik hedefine aykırı).
+- **Sonuçlar:** 4 m/s düz vuruş 4 bant / 7,8 m (önce 2 bant / 5,6 m). Gerçek ölçümle doğrulama hâlâ gerekli.

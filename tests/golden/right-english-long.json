@@ -6,7 +6,7 @@
     "height": 0.1
   },
   "stopped": true,
-  "duration": 5.736,
+  "duration": 10.381,
   "events": [
     {
       "type": "ballBall",
@@ -16,61 +16,79 @@
     },
     {
       "type": "ballCushion",
-      "time": 0.270824514,
+      "time": 0.268459138,
       "ball": 1,
       "cushion": "top"
     },
     {
       "type": "ballCushion",
-      "time": 0.315377372,
+      "time": 0.317742859,
       "ball": 0,
       "cushion": "top"
     },
     {
       "type": "ballCushion",
-      "time": 0.466694851,
+      "time": 0.471923631,
       "ball": 1,
       "cushion": "left"
     },
     {
       "type": "ballCushion",
-      "time": 0.881321458,
+      "time": 0.90402787,
       "ball": 0,
       "cushion": "right"
     },
     {
       "type": "ballCushion",
-      "time": 1.373809862,
+      "time": 1.283470282,
+      "ball": 0,
+      "cushion": "bottom"
+    },
+    {
+      "type": "ballCushion",
+      "time": 1.28748313,
       "ball": 1,
       "cushion": "bottom"
     },
     {
       "type": "ballCushion",
-      "time": 1.464186888,
+      "time": 2.929894887,
       "ball": 0,
-      "cushion": "bottom"
-    },
-    {
-      "type": "ballBall",
-      "time": 2.408395426,
-      "a": 0,
-      "b": 1
+      "cushion": "left"
     },
     {
       "type": "ballCushion",
-      "time": 3.789875053,
+      "time": 2.969285636,
       "ball": 0,
       "cushion": "top"
+    },
+    {
+      "type": "ballCushion",
+      "time": 3.621123713,
+      "ball": 1,
+      "cushion": "top"
+    },
+    {
+      "type": "ballCushion",
+      "time": 4.839422214,
+      "ball": 1,
+      "cushion": "right"
+    },
+    {
+      "type": "ballCushion",
+      "time": 6.534620319,
+      "ball": 0,
+      "cushion": "bottom"
     }
   ],
   "final": [
     {
-      "x": 1.065820608,
-      "y": 1.181488028
+      "x": 2.754054687,
+      "y": 0.275960618
     },
     {
-      "x": 1.232416491,
-      "y": 0.264637709
+      "x": 2.50570554,
+      "y": 0.9559651
     },
     {
       "x": 2.13,

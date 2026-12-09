@@ -70,3 +70,13 @@ test('kaçırılan vuruşta sıra Oyuncu 2 (sarı) ye geçer, Yeni oyun sıfırl
   await page.getByRole('button', { name: 'Yeni oyun' }).click();
   await expect(page.getByTestId('turn')).toHaveText('Sıra: Oyuncu 1 (beyaz)');
 });
+
+test('fizik ayarları değiştirilebilir ve varsayılana döner', async ({ page }) => {
+  await page.goto('/');
+  await page.getByText('Fizik ayarları').click();
+  const slider = page.getByTestId('param-cushionRestitution');
+  await slider.fill('0.95');
+  await expect(page.getByTestId('physics-panel')).toContainText('Bant esnekliği (ec): 0.95');
+  await page.getByRole('button', { name: 'Varsayılana dön' }).click();
+  await expect(page.getByTestId('physics-panel')).toContainText('Bant esnekliği (ec): 0.85');
+});

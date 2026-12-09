@@ -134,3 +134,22 @@ button.primary {
 .ball-1 {
   background: #f2c230;
 }
+
+.physics {
+  width: min(960px, 100%);
+  border: 1px solid #333;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.physics summary {
+  cursor: pointer;
+}
+
+.param {
+  display: grid;
+  grid-template-columns: 1fr 200px;
+  gap: 12px;
+  align-items: center;
+  margin: 6px 0;
+}

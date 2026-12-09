@@ -17,15 +17,15 @@ function shoot(deg: number, speed: number, side: number, height: number): WorldS
 }
 
 describe('3 bant kuralı, gerçek simülasyon', () => {
-  it('önce kırmızı, 3 bant, sonra sarı: sayı ve oyuncu devam eder', () => {
-    const r = simulate(shoot(44, 5.5, -0.3, 0.1), { frameEvery: 100000 });
+  it('önce sarı, 3 bant, sonra kırmızı: sayı ve oyuncu devam eder', () => {
+    const r = simulate(shoot(72, 4, -0.3, 0.1), { frameEvery: 100000 });
     const o = evaluateShot(r.events, 0);
-    expect(o).toMatchObject({ scored: true, ballsHit: [2, 1], cushionsBeforeSecond: 3 });
+    expect(o).toMatchObject({ scored: true, ballsHit: [1, 2], cushionsBeforeSecond: 3 });
     expect(applyShot(newMatch(), o)).toMatchObject({ current: 0, scores: [1, 0] });
   });
 
   it('5 bantlı sayı', () => {
-    const o = evaluateShot(simulate(shoot(109, 5.5, -0.3, 0.1), { frameEvery: 100000 }).events, 0);
+    const o = evaluateShot(simulate(shoot(14, 5, -0.3, 0.1), { frameEvery: 100000 }).events, 0);
     expect(o).toMatchObject({ scored: true, ballsHit: [1, 2], cushionsBeforeSecond: 5 });
   });
 
@@ -36,7 +36,7 @@ describe('3 bant kuralı, gerçek simülasyon', () => {
   });
 
   it('kural, olay listesindeki bant ve top temaslarıyla tutarlı', () => {
-    const r = simulate(shoot(44, 5.5, -0.3, 0.1), { frameEvery: 100000 });
+    const r = simulate(shoot(72, 4, -0.3, 0.1), { frameEvery: 100000 });
     const cueEvents = r.events.filter(
       (e) =>
         (e.type === 'ballCushion' && e.ball === 0) ||

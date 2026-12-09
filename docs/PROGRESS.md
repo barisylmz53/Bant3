@@ -4,8 +4,17 @@ Son güncelleme: 2026-12-09
 
 ## Şu anki durum
 
-**Faz 4 (3 bant kuralları ve skor) tamamlandı.** İki oyunculu oyun oynanabilir: sayı kararı, sıra, skor,
-hedef sayıya ulaşan kazanır.
+**Faz 5 (kalibrasyon, ilk tur) tamamlandı.** Parametreler literatür değerlerine çekildi, bant modeli
+düzeltildi, arayüze "Fizik ayarları" paneli eklendi. Kullanıcı geri bildirimi bekleniyor.
+
+## Faz 5: yapılanlar
+
+- Bant çarpışmasında iki eksenli sürtünme (bant üst spini kırar); 4 m/s düz vuruş 2 banttan 4 banda çıktı
+- Parametreler: pooltool karambol ön ayarı ve Alciatore/Kim ölçüm aralıkları (kaynaklar PHYSICS.md'de)
+- `npm run calibrate`: düz vuruş yol/bant/süre tablosu ve açılış diziliminden sayı oranı
+- Arayüz: "Fizik ayarları" paneli (7 parametre, Varsayılana dön)
+- Golden dosyaları ve kural testlerindeki vuruşlar yeni modelle bilinçli güncellendi (ADR-0011)
+- Testler: 80 unit/integration, 4 Playwright E2E. Bulut Docker'da geçti.
 
 ## Faz 4: yapılanlar
 
@@ -93,8 +102,7 @@ Compose v5.8.1), Git 2.56.1. Repo `C:\ClaudeAI\Bant3`. Host'a Node/npm kurulmad�
 
 ## Bilinen sorunlar
 
-- Fizik parametreleri (sürtünme, restitüsyon) yaklaşık; kalibrasyon Faz 5'te. Bantlarda enerji kaybı fazla
-  görünüyor: 3 bantlı sayı yapmak için güçlü vuruş gerekiyor.
+- Fizik parametreleri literatürden; bu masa için ölçülmedi. Bant başına hız kaybı hâlâ yüksek olabilir.
 - Windows'ta repo `C:\` altındayken hot reload polling ile çalışır (boşta ~%2 CPU). Repo WSL2
   dosya sistemine taşınırsa polling kapatılabilir.
 - Playwright imajı 3,65 GB; yalnızca E2E için indirilir, `docker compose down --rmi all` ile değil
@@ -103,4 +111,4 @@ Compose v5.8.1), Git 2.56.1. Repo `C:\ClaudeAI\Bant3`. Host'a Node/npm kurulmad�
 
 ## Sonraki adım
 
-Faz 5: kalibrasyon ve gerçekçilik (bkz. ROADMAP).
+Kullanıcı geri bildirimi; ardından ölçümle kalibrasyon veya yapay zekâ özellikleri (bkz. ROADMAP).

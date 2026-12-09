@@ -6,7 +6,7 @@
     "height": 0
   },
   "stopped": true,
-  "duration": 7.582,
+  "duration": 7.415,
   "events": [
     {
       "type": "ballCushion",
@@ -16,23 +16,41 @@
     },
     {
       "type": "ballBall",
-      "time": 1.511136861,
+      "time": 1.327243532,
       "a": 0,
       "b": 2
+    },
+    {
+      "type": "ballCushion",
+      "time": 2.722508638,
+      "ball": 0,
+      "cushion": "top"
+    },
+    {
+      "type": "ballCushion",
+      "time": 3.850771754,
+      "ball": 2,
+      "cushion": "bottom"
+    },
+    {
+      "type": "ballCushion",
+      "time": 5.745812547,
+      "ball": 0,
+      "cushion": "left"
     }
   ],
   "final": [
     {
-      "x": 0.417730206,
-      "y": 1.28383564
+      "x": 0.155521618,
+      "y": 0.896223688
     },
     {
       "x": 0.71,
       "y": 0.89
     },
     {
-      "x": 2.123614648,
-      "y": 0.694483407
+      "x": 1.075062413,
+      "y": 0.13127943
     }
   ]
 }

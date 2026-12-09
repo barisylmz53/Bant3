@@ -25,7 +25,11 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'tests/unit/**/*.test.ts', 'tests/integration/**/*.test.ts'],
+    // CALIBRATE=1 yalnızca kalibrasyon raporunu çalıştırır (npm run calibrate).
+    include:
+      process.env['CALIBRATE'] === '1'
+        ? ['tests/calibration/**/*.test.ts']
+        : ['src/**/*.test.ts', 'tests/unit/**/*.test.ts', 'tests/integration/**/*.test.ts'],
     exclude: ['tests/e2e/**', 'node_modules/**', 'dist/**'],
     // Yanlışlıkla bırakılan .only CI'da başarısız olur.
     allowOnly: false,

@@ -7,12 +7,14 @@ import {
   MATCH_TABLE,
   simulate,
   strike,
+  type PhysicsParams,
   type SimulationResult,
   type WorldState,
 } from '../physics';
 import { drawScene, viewportFor } from '../render/drawScene';
 import { frameAt, trailUntil } from '../render/playback';
 import { toMeters } from '../render/viewport';
+import { PhysicsPanel } from './PhysicsPanel';
 import { SpinPicker, type Spin } from './SpinPicker';
 
 const CANVAS_WIDTH = 960;
@@ -36,6 +38,7 @@ export function App() {
   const [power, setPower] = useState(3);
   const [spin, setSpin] = useState<Spin>({ side: 0, height: 0 });
   const [speed, setSpeed] = useState<number>(1);
+  const [params, setParams] = useState<PhysicsParams>(DEFAULT_PARAMS);
   const [playback, setPlayback] = useState<Playback | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -109,9 +112,9 @@ export function App() {
     try {
       const shot = { direction, speed: power, side: spin.side, height: spin.height };
       const balls = resting.balls.map((b, i) =>
-        i === CUE ? strike(cue.position, shot, DEFAULT_PARAMS) : b,
+        i === CUE ? strike(cue.position, shot, params) : b,
       );
-      const result = simulate({ time: 0, balls }, { frameEvery: 4 });
+      const result = simulate({ time: 0, balls }, { frameEvery: 4, params });
       const outcome = evaluateShot(result.events, CUE);
       setError(null);
       setPlayback({ result, time: 0, playing: true, before: match, outcome });
@@ -255,6 +258,7 @@ export function App() {
           </label>
         </div>
       </section>
+      <PhysicsPanel value={params} onChange={setParams} disabled={busy} />
     </main>
   );
 }
