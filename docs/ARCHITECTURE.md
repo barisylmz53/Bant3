@@ -14,12 +14,12 @@ app (React UI)  ──►  render (Canvas)  ──►  physics (saf TS)
 headless kullanım (Vitest, Node scriptleri, ileride optimizer/RL) ──► physics
 ```
 
-| Katman  | Klasör             | Sorumluluk                             | Import edebilir  |
-| ------- | ------------------ | -------------------------------------- | ---------------- |
-| physics | `src/physics`      | Durum, hareket, çarpışma, olay üretimi | Hiçbir katman    |
-| game    | `src/game` (Faz 4) | 3 bant kuralları, sayı/faul            | physics          |
-| render  | `src/render`       | Canvas çizimi, metre→piksel            | physics (tipler) |
-| app     | `src/app`          | React UI, girdi, oynatma               | hepsi            |
+| Katman  | Klasör             | Sorumluluk                                         | Import edebilir  |
+| ------- | ------------------ | -------------------------------------------------- | ---------------- |
+| physics | `src/physics`      | Durum, hareket, çarpışma, olay üretimi             | Hiçbir katman    |
+| game    | `src/game` (Faz 4) | 3 bant kuralları, sayı/faul, nişan yardımı (Faz 6) | physics          |
+| render  | `src/render`       | Canvas çizimi, metre→piksel                        | physics (tipler) |
+| app     | `src/app`          | React UI, girdi, oynatma                           | hepsi            |
 
 Bağımlılık yönü `eslint.config.js` içinde `no-restricted-imports` ile zorlanır.
 `src/physics` ayrıca `window`, `document`, `performance`, `Math.random`, `Date.now` kullanamaz.

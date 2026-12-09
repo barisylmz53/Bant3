@@ -1,6 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('uygulama açılır, masa ve toplar çizilir', async ({ page }) => {
+/** Masada, canvas'ın göreli (0..1) noktasına basıp bırakır: nişan alır. */
+async function aimAt(page: Page, fx: number, fy: number) {
+  const box = await page.getByTestId('table-canvas').boundingBox();
+  if (!box) throw new Error('canvas yok');
+  await page.mouse.move(box.x + box.width * fx, box.y + box.height * fy);
+  await page.mouse.down();
+  await page.mouse.up();
+}
+
+test('uygulama açılır, masa, toplar ve nişan yardımı çizilir', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
@@ -10,55 +19,73 @@ test('uygulama açılır, masa ve toplar çizilir', async ({ page }) => {
   const canvas = page.getByTestId('table-canvas');
   await expect(canvas).toBeVisible();
 
-  // Kırmızı top masanın 3/4 noktasında (canvas koordinatı) çizilmiş olmalı.
+  // Kırmızı top masanın 3/4 noktasında çizilmiş olmalı (görüş alanı: 1280x700, kenar %10).
   const red = await canvas.evaluate((el) => {
     const c = el as HTMLCanvasElement;
     const ctx = c.getContext('2d');
     if (!ctx) return null;
-    // 960x520 canvas, margin 24: oyun alanı yatayda ortalanır
-    const scale = Math.min((c.width - 48) / 2.84, (c.height - 48) / 1.42);
-    const x = (c.width - 2.84 * scale) / 2 + 0.75 * 2.84 * scale;
-    const y = c.height / 2;
-    return Array.from(ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data);
+    const dpr = c.width / 1280;
+    const margin = Math.round(Math.min(1280 / 2.84, 700 / 1.42) * 0.1);
+    const scale = Math.min((1280 - 2 * margin) / 2.84, (700 - 2 * margin) / 1.42);
+    const x = (1280 - 2.84 * scale) / 2 + 0.75 * 2.84 * scale;
+    const y = 350;
+    return Array.from(ctx.getImageData(Math.round(x * dpr), Math.round(y * dpr), 1, 1).data);
   });
-  expect(red).toEqual([0xc9, 0x30, 0x2c, 255]);
+  if (!red) throw new Error('piksel okunamadı');
+  const [r = 0, g = 0, b = 0] = red;
+  expect(r).toBeGreaterThan(150);
+  expect(g).toBeLessThan(90);
+  expect(b).toBeLessThan(90);
+
+  // Açılışta kırmızıya nişanlı: isabet göstergesi doluluk gösterir.
+  await expect(page.getByTestId('hit-label')).toHaveText(/Tam dolu|3\/4|1\/2|1\/4|İnce/);
+  // Fizik ayarları oyuncuya gösterilmez.
+  await expect(page.getByTestId('physics-panel')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('ince nişan ve antrenman yolu çalışır', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  const angle = page.getByTestId('angle');
+  const before = await angle.textContent();
+  await page.getByRole('button', { name: 'Sola çevir' }).click();
+  await expect(angle).not.toHaveText(before ?? '');
+  await page.keyboard.press('ArrowRight');
+  await expect(angle).toHaveText(before ?? '');
+
+  // Sınırdaki falso noktası (yuvarlama) vuruşu bozmamalı.
+  await page.getByTestId('path-toggle').check();
+  await page.getByTestId('spin-picker').click({ position: { x: 90, y: 30 } });
+  await expect(page.getByTestId('spin-value')).toContainText('sağ falso');
+  await page.getByRole('button', { name: 'Vur' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
 test('vuruş yapılır, toplar hareket eder ve durur', async ({ page }) => {
   await page.goto('/');
-  const canvas = page.getByTestId('table-canvas');
-  const box = await canvas.boundingBox();
-  if (!box) throw new Error('canvas yok');
-
-  // Masanın sağ üst bölgesine nişan al, falso seç, güç ayarla.
-  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.25);
+  await aimAt(page, 0.8, 0.25);
   await page.getByTestId('spin-picker').click({ position: { x: 70, y: 40 } });
-  await expect(page.getByTestId('spin-value')).not.toHaveText('yan 0.00 · yükseklik 0.00');
+  await expect(page.getByTestId('spin-value')).not.toHaveText('orta');
   await page.getByTestId('power').fill('4');
 
   await page.getByRole('button', { name: 'Vur' }).click();
   await expect(page.getByTestId('status')).toHaveText('Toplar hareket ediyor');
 
   await page.getByRole('button', { name: 'Sona atla' }).click();
-  await expect(page.getByTestId('status')).toHaveText('Toplar durdu');
   await expect(page.getByTestId('shot-summary')).toContainText(/beyaz: \d+ bant, \d+ top teması/);
-
   await expect(page.getByTestId('shot-summary')).toContainText(/Sayı/);
-
-  // Bitişte yeni vuruş yapılabilir.
   await expect(page.getByRole('button', { name: 'Vur' })).toBeEnabled();
 });
 
 test('kaçırılan vuruşta sıra Oyuncu 2 (sarı) ye geçer, Yeni oyun sıfırlar', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByTestId('turn')).toHaveText('Sıra: Oyuncu 1 (beyaz)');
-  const canvas = page.getByTestId('table-canvas');
-  const box = await canvas.boundingBox();
-  if (!box) throw new Error('canvas yok');
 
   // Çok yavaş, alt banda doğru: hiçbir topa ulaşamaz, sayı olamaz.
-  await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.95);
+  await aimAt(page, 0.25, 0.95);
   await page.getByTestId('power').fill('0.5');
   await page.getByRole('button', { name: 'Vur' }).click();
   await page.getByRole('button', { name: 'Sona atla' }).click();
@@ -71,8 +98,10 @@ test('kaçırılan vuruşta sıra Oyuncu 2 (sarı) ye geçer, Yeni oyun sıfırl
   await expect(page.getByTestId('turn')).toHaveText('Sıra: Oyuncu 1 (beyaz)');
 });
 
-test('fizik ayarları değiştirilebilir ve varsayılana döner', async ({ page }) => {
-  await page.goto('/');
+test('geliştirici modunda fizik ayarları değiştirilebilir ve varsayılana döner', async ({
+  page,
+}) => {
+  await page.goto('/?dev');
   await page.getByText('Fizik ayarları').click();
   const slider = page.getByTestId('param-cushionRestitution');
   await slider.fill('0.95');

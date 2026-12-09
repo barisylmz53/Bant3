@@ -101,3 +101,16 @@ Biçim: Tarih · Durum · Bağlam · Karar · Alternatifler · Sonuçlar.
 - **Alternatifler:** Mathavan/Han bant modeli (daha gerçekçi, sayısal integrasyon gerekir); ölçüm verisi
   olmadan parametreleri "oynanabilirlik" için zorlamak (gerçekçilik hedefine aykırı).
 - **Sonuçlar:** 4 m/s düz vuruş 4 bant / 7,8 m (önce 2 bant / 5,6 m). Gerçek ölçümle doğrulama hâlâ gerekli.
+
+## ADR-0012: Faz 6 nişan yardımı ve geliştirici modu
+
+- **Tarih:** 2026-12-09 · **Durum:** Kabul
+- **Bağlam:** Kullanıcı geri bildirimi: oyuncu için fizik ayarları fazla; arayüzde ıstaka yok; hedef topa
+  ne kadar dolu çarpılacağı görünmüyor.
+- **Karar:** Nişan yardımı `src/game/aim.ts`'te saf geometri olarak hesaplanır (falsosuz düz çizgi, ayna
+  yansıması, en fazla 1 bant). Doluluk = 1 − |e|/2R (önden görünüşte örtüşme oranı). Falso dahil gerçek yol
+  isteğe bağlı "Antrenman yolu" ile fizik simülasyonundan çizilir. Fizik ayarları paneli yalnızca `?dev`
+  adres parametresiyle görünür. Yeni kütüphane eklenmedi; çizim Canvas 2D, göstergeler SVG/CSS.
+- **Alternatifler:** Varsayılan olarak tam fizik yolunu göstermek (3 bantta oyunu fazla kolaylaştırır);
+  3D/WebGL (kullanıcı 2D istedi); hazır oyun arayüzü kütüphanesi (gereksiz bağımlılık).
+- **Sonuçlar:** Görsel referans yalnızca mekanik için kullanıldı; görsel dil özgündür.

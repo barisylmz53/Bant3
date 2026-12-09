@@ -31,7 +31,7 @@ export function PhysicsPanel({
 }) {
   return (
     <details className="physics" data-testid="physics-panel">
-      <summary>Fizik ayarları</summary>
+      <summary>Fizik ayarları (geliştirici)</summary>
       {FIELDS.map((f) => (
         <label key={f.key} className="param">
           <span>

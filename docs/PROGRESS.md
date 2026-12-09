@@ -4,8 +4,23 @@ Son güncelleme: 2026-12-09
 
 ## Şu anki durum
 
-**Faz 5 (kalibrasyon, ilk tur) tamamlandı.** Parametreler literatür değerlerine çekildi, bant modeli
-düzeltildi, arayüze "Fizik ayarları" paneli eklendi. Kullanıcı geri bildirimi bekleniyor.
+**Faz 6 (oyun arayüzü ve nişan yardımı) tamamlandı.** Kullanıcının Faz 5 geri bildirimine göre
+arayüz baştan yazıldı: ıstaka, güç çubuğu, falso topu, hayalet top ve doluluk göstergesi. Fizik ayarları
+yalnızca geliştirici modunda (`?dev`). Kullanıcı geri bildirimi bekleniyor.
+
+## Faz 6: yapılanlar
+
+- Geri bildirim: "fazla ayar var", "arayüz basit, ıstaka yok", "kırmızıya ne kadar çarpacağım görünmeli"
+- `src/game/aim.ts`: geometrik nişan tahmini (hayalet top, doluluk, kesme açısı, vuruş tarafı, hedef topun
+  ve ıstaka topunun temas sonrası yönü, 1 bant yansıması). 7 unit test.
+- Render: ahşap bant ve elmaslar, ışıklı çuha, gölgeli/parlak toplar, ıstaka (`cueStick.ts`), DPR keskinliği
+- Arayüz: skor kartları, alt kontrol paneli (falso topu, doluluk göstergesi, ince nişan, güç çubuğu, VUR),
+  masaya basıp sürükleyerek nişan, klavye (←/→, ↑/↓, Boşluk, Esc), vuruş animasyonu, 1×/2×/4× oynatma
+- "Antrenman yolu" seçeneği: falso dahil gerçek fizikle ıstaka topunun yolu (ikinci topa kadar)
+- Fizik ayarları paneli yalnızca `http://localhost:5173/?dev` adresinde
+- Hata düzeltmesi: falso noktası sınırdayken 2 basamağa yuvarlama onu 0,5R dışına itiyor, vuruş
+  "en fazla 0.5R" hatasıyla reddediliyordu (Faz 3'ten beri). `clampSpin` + regresyon testi.
+- Testler: 89 unit/integration, 5 Playwright E2E. Bulut Docker'da geçti.
 
 ## Faz 5: yapılanlar
 
@@ -102,6 +117,7 @@ Compose v5.8.1), Git 2.56.1. Repo `C:\ClaudeAI\Bant3`. Host'a Node/npm kurulmad�
 
 ## Bilinen sorunlar
 
+- Arayüz masaüstü (yatay ekran) için tasarlandı; telefonda dar ekran düzeni henüz denenmedi.
 - Fizik parametreleri literatürden; bu masa için ölçülmedi. Bant başına hız kaybı hâlâ yüksek olabilir.
 - Windows'ta repo `C:\` altındayken hot reload polling ile çalışır (boşta ~%2 CPU). Repo WSL2
   dosya sistemine taşınırsa polling kapatılabilir.
@@ -111,4 +127,5 @@ Compose v5.8.1), Git 2.56.1. Repo `C:\ClaudeAI\Bant3`. Host'a Node/npm kurulmad�
 
 ## Sonraki adım
 
-Kullanıcı geri bildirimi; ardından ölçümle kalibrasyon veya yapay zekâ özellikleri (bkz. ROADMAP).
+Kullanıcı geri bildirimi (arayüz, nişan yardımı); ardından ölçümle kalibrasyon veya yapay zekâ
+özellikleri (bkz. ROADMAP).
