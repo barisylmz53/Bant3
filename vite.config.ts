@@ -18,6 +18,8 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 4173,
     strictPort: true,
+    // Geçici paylaşım linki (compose "share" profili, ADR-0013) bu alan adından gelir.
+    allowedHosts: ['.trycloudflare.com'],
   },
   build: {
     target: 'es2023',

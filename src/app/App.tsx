@@ -17,7 +17,9 @@ import { BALL_COLORS, drawScene, viewportFor } from '../render/drawScene';
 import { frameAt, trailUntil } from '../render/playback';
 import { toMeters } from '../render/viewport';
 import { HitIndicator } from './HitIndicator';
+import { HoldButton } from './HoldButton';
 import { PhysicsPanel } from './PhysicsPanel';
+import { PowerBar } from './PowerBar';
 import type { Spin } from './spin';
 import { SpinPicker } from './SpinPicker';
 
@@ -29,6 +31,10 @@ const MAX_POWER = 8;
 const STRIKE_TIME = 0.14;
 const FINE_STEP = (0.1 * Math.PI) / 180;
 const SPEEDS = [1, 2, 4] as const;
+/** Dokunmatik sürüklemede açı kazancı: parmağın döndüğü açının bu kadarı uygulanır */
+const TOUCH_AIM_GAIN = 0.35;
+/** Bu kadar pikselden az hareket "dokunuş" sayılır */
+const TAP_SLOP = 8;
 /** Fizik ayarları paneli yalnızca geliştirici modunda: adres sonuna ?dev eklenince */
 const DEV = new URLSearchParams(window.location.search).has('dev');
 
@@ -49,7 +55,13 @@ const cueGap = (power: number) => 0.012 + ((power - MIN_POWER) / (MAX_POWER - MI
 
 export function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const aiming = useRef(false);
+  const aiming = useRef<{
+    touch: boolean;
+    x: number;
+    y: number;
+    last: number | null;
+    moved: boolean;
+  } | null>(null);
   const [world, setWorld] = useState<WorldState>(() => openingLayout());
   const [startMatch, setStartMatch] = useState<MatchState>(() => newMatch());
   const [direction, setDirection] = useState(0.15);
@@ -144,16 +156,67 @@ export function App() {
     });
   }, [shown, trails, aim, path, busy, direction, power, CUE, shotCue, playback, match.winner]);
 
-  const pointerAim = (e: PointerEvent<HTMLCanvasElement>) => {
+  /** Ekran noktasının ıstaka topuna göre açısı [rad] */
+  const angleTo = (e: PointerEvent<HTMLCanvasElement>): number | null => {
     const canvas = canvasRef.current;
     const cue = resting.balls[CUE];
-    if (!canShoot || !canvas || !cue) return;
+    if (!canvas || !cue) return null;
     const rect = canvas.getBoundingClientRect();
     const px = ((e.clientX - rect.left) / rect.width) * VIEW.width;
     const py = ((e.clientY - rect.top) / rect.height) * VIEW.height;
     const [x, y] = toMeters(viewportFor(VIEW.width, VIEW.height, MATCH_TABLE), px, py);
-    setDirection(Math.atan2(y - cue.position.y, x - cue.position.x));
+    return Math.atan2(y - cue.position.y, x - cue.position.x);
   };
+
+  /**
+   * Fare: nişan imlecin olduğu yere döner. Dokunma: parmak ekranı kapatmasın diye
+   * sürükleme göreli ve yavaştır (hassas nişan); kısa dokunuş doğrudan oraya nişan alır.
+   */
+  const onAimStart = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (!canShoot) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const a = angleTo(e);
+    aiming.current = {
+      touch: e.pointerType === 'touch',
+      x: e.clientX,
+      y: e.clientY,
+      last: a,
+      moved: false,
+    };
+    if (e.pointerType !== 'touch' && a !== null) setDirection(a);
+  };
+  const onAimMove = (e: PointerEvent<HTMLCanvasElement>) => {
+    const g = aiming.current;
+    if (!g || !canShoot) return;
+    const a = angleTo(e);
+    if (a === null) return;
+    if (!g.touch) {
+      setDirection(a);
+      return;
+    }
+    if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < TAP_SLOP) return;
+    g.moved = true;
+    if (g.last !== null) {
+      const delta = Math.atan2(Math.sin(a - g.last), Math.cos(a - g.last));
+      setDirection((d) => d + delta * TOUCH_AIM_GAIN);
+    }
+    g.last = a;
+  };
+  const onAimEnd = (e: PointerEvent<HTMLCanvasElement>) => {
+    const g = aiming.current;
+    aiming.current = null;
+    if (g?.touch && !g.moved && canShoot) {
+      const a = angleTo(e);
+      if (a !== null) setDirection(a);
+    }
+  };
+
+  const turnLeft = useCallback(() => {
+    setDirection((d) => d + FINE_STEP);
+  }, []);
+  const turnRight = useCallback(() => {
+    setDirection((d) => d - FINE_STEP);
+  }, []);
 
   const shoot = useCallback(() => {
     const cue = resting.balls[CUE];
@@ -238,7 +301,6 @@ export function App() {
     match.winner !== null
       ? `${match.players[match.winner].name} kazandı!`
       : `Sıra: ${match.players[match.current].name} (${BALL_NAMES[CUE] ?? ''})`;
-  const powerPct = Math.round(((power - MIN_POWER) / (MAX_POWER - MIN_POWER)) * 100);
   const scored = !busy && playback?.outcome.scored === true;
 
   return (
@@ -312,17 +374,12 @@ export function App() {
           data-testid="table-canvas"
           className={canShoot ? 'aiming' : undefined}
           style={{ aspectRatio: `${String(VIEW.width)} / ${String(VIEW.height)}` }}
-          aria-label="Bilardo masası: nişan almak için masaya basıp sürükleyin"
-          onPointerDown={(e) => {
-            aiming.current = true;
-            e.currentTarget.setPointerCapture(e.pointerId);
-            pointerAim(e);
-          }}
-          onPointerMove={(e) => {
-            if (aiming.current) pointerAim(e);
-          }}
-          onPointerUp={() => {
-            aiming.current = false;
+          aria-label="Bilardo masası: nişan almak için masaya dokunun veya sürükleyin"
+          onPointerDown={onAimStart}
+          onPointerMove={onAimMove}
+          onPointerUp={onAimEnd}
+          onPointerCancel={() => {
+            aiming.current = null;
           }}
         />
         {error && (
@@ -333,96 +390,78 @@ export function App() {
       </div>
 
       <section className="dock">
-        <SpinPicker value={spin} onChange={setSpin} disabled={!canShoot} />
+        <div className="dock-left">
+          <SpinPicker value={spin} onChange={setSpin} disabled={!canShoot} />
 
-        <HitIndicator hit={aim?.hit ?? null} cueBall={CUE} idle={!canShoot} />
+          <HitIndicator hit={aim?.hit ?? null} cueBall={CUE} idle={!canShoot} />
 
-        <div className="aim-fine">
-          <span className="label">İnce nişan</span>
-          <div className="row">
-            <button
-              type="button"
-              aria-label="Sola çevir"
-              disabled={!canShoot}
-              onClick={() => {
-                setDirection((d) => d + FINE_STEP);
-              }}
-            >
-              ◀
-            </button>
-            <span className="angle" data-testid="angle">
-              {(((direction * 180) / Math.PI + 360) % 360).toFixed(1)}°
-            </span>
-            <button
-              type="button"
-              aria-label="Sağa çevir"
-              disabled={!canShoot}
-              onClick={() => {
-                setDirection((d) => d - FINE_STEP);
-              }}
-            >
-              ▶
-            </button>
+          <div className="aim-fine">
+            <span className="label">İnce nişan</span>
+            <div className="row">
+              <HoldButton label="Sola çevir" disabled={!canShoot} onStep={turnLeft}>
+                ◀
+              </HoldButton>
+              <span className="angle" data-testid="angle">
+                {(((direction * 180) / Math.PI + 360) % 360).toFixed(1)}°
+              </span>
+              <HoldButton label="Sağa çevir" disabled={!canShoot} onStep={turnRight}>
+                ▶
+              </HoldButton>
+            </div>
           </div>
         </div>
 
-        <div className="power">
-          <label htmlFor="power" className="label">
-            Güç <b>{powerPct}%</b>
-          </label>
-          <input
-            id="power"
-            data-testid="power"
-            type="range"
+        <div className="dock-right">
+          <PowerBar
+            value={power}
             min={MIN_POWER}
             max={MAX_POWER}
-            step={0.1}
-            value={power}
+            onChange={setPower}
             disabled={!canShoot}
-            style={{ ['--fill' as string]: `${String(powerPct)}%` }}
-            onChange={(e) => {
-              setPower(Number(e.target.value));
-            }}
           />
-        </div>
 
-        <div className="actions">
-          {busy ? (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  setPlayback((p) => (p ? { ...p, playing: !p.playing } : p));
-                }}
-              >
-                {playback.playing ? 'Duraklat' : 'Devam'}
+          <div className="actions">
+            {busy ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlayback((p) => (p ? { ...p, playing: !p.playing } : p));
+                  }}
+                >
+                  {playback.playing ? 'Duraklat' : 'Devam'}
+                </button>
+                <button type="button" onClick={skip}>
+                  Sona atla
+                </button>
+                <div className="speeds" role="group" aria-label="Oynatma hızı">
+                  {SPEEDS.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      className={s === speed ? 'on' : undefined}
+                      onClick={() => {
+                        setSpeed(s);
+                      }}
+                    >
+                      {s}×
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <button type="button" className="shoot" onClick={shoot} disabled={!canShoot}>
+                Vur
               </button>
-              <button type="button" onClick={skip}>
-                Sona atla
-              </button>
-              <div className="speeds" role="group" aria-label="Oynatma hızı">
-                {SPEEDS.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className={s === speed ? 'on' : undefined}
-                    onClick={() => {
-                      setSpeed(s);
-                    }}
-                  >
-                    {s}×
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <button type="button" className="shoot" onClick={shoot} disabled={!canShoot}>
-              Vur
-            </button>
-          )}
+            )}
+          </div>
         </div>
       </section>
 
+      <div className="rotate-hint" aria-hidden="true">
+        <span className="rotate-icon">⟳</span>
+        Telefonu yan çevir
+      </div>
       <p className="hint">
         Masaya basıp sürükleyerek nişan al · ←/→ ince ayar (Shift ile hızlı) · ↑/↓ güç · Boşluk vur
       </p>

@@ -4,9 +4,21 @@ Son güncelleme: 2026-12-09
 
 ## Şu anki durum
 
-**Faz 6 (oyun arayüzü ve nişan yardımı) tamamlandı.** Kullanıcının Faz 5 geri bildirimine göre
-arayüz baştan yazıldı: ıstaka, güç çubuğu, falso topu, hayalet top ve doluluk göstergesi. Fizik ayarları
-yalnızca geliştirici modunda (`?dev`). Kullanıcı geri bildirimi bekleniyor.
+**Faz 7 (telefon) tamamlandı.** Oyun yatay telefon ekranı ve dokunmatik kontrol için düzenlendi; ana
+ekrana eklenebilir (PWA). Geçici paylaşım linki için `share` Compose profili eklendi (ADR-0013).
+
+## Faz 7: yapılanlar
+
+- Telefon düzeni (yatay): solda falso topu, doluluk göstergesi ve ince nişan; ortada masa; sağda dikey güç
+  çubuğu ve yuvarlak VUR. Dikey tutulunca "Telefonu yan çevir" uyarısı. Masaüstü düzeni korunur.
+- Dokunmatik: göreli hassas nişan, kısa dokunuşla nişan, basılı tutunca tekrarlayan ince nişan, yeni
+  `PowerBar` (dikey/yatay, sürükleme ve klavye), zoom/kaydırma/uzun basma kapalı, çentik (safe area) uyumu
+- PWA: `manifest.webmanifest`, ikonlar, iOS tam ekran meta etiketleri
+- `share` profili: production build + Cloudflare quick tunnel; host'ta port yok. Bulutta `web` sağlıklı
+  başladı; tünel bulut ağından Cloudflare'e çıkamadı (beklenen), kullanıcının bilgisayarında denenecek.
+- E2E: telefon görünümü (844×390, dokunmatik) ve dikey uyarı testleri; güç çubuğu artık klavyeyle ayarlanıyor
+- Testler: 89 unit/integration, 7 Playwright E2E. Bulut Docker'da geçti.
+- Gerçek iPhone/Safari'de henüz denenmedi (Playwright yalnızca Chromium ile telefon görünümünü taklit eder).
 
 ## Faz 6: yapılanlar
 
@@ -117,7 +129,8 @@ Compose v5.8.1), Git 2.56.1. Repo `C:\ClaudeAI\Bant3`. Host'a Node/npm kurulmad�
 
 ## Bilinen sorunlar
 
-- Arayüz masaüstü (yatay ekran) için tasarlandı; telefonda dar ekran düzeni henüz denenmedi.
+- Telefon düzeni gerçek iPhone Safari'de henüz denenmedi; dikey (portre) düzen yok, yalnızca uyarı.
+- Geçici link herkese açıktır; hesapsız Cloudflare tünelinin çalışma garantisi yoktur.
 - Fizik parametreleri literatürden; bu masa için ölçülmedi. Bant başına hız kaybı hâlâ yüksek olabilir.
 - Windows'ta repo `C:\` altındayken hot reload polling ile çalışır (boşta ~%2 CPU). Repo WSL2
   dosya sistemine taşınırsa polling kapatılabilir.

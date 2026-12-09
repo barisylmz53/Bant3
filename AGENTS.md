@@ -15,7 +15,11 @@ bağlayıcıdır. Yeni bir oturuma başlarken önce bu dosyayı, sonra `docs/PRO
 - Host'ta `node_modules` oluşturma. Bağımlılıklar `bant3_node_modules` named volume içindedir.
 - Paket eklerken tam sürüm kullan: `docker compose run --rm app npm install <paket>@<sürüm>`.
   `package-lock.json` değişikliğini commit et.
-- Port yalnızca `127.0.0.1`'e bağlanır. Docker socket mount, `privileged`, `network_mode: host`
+- Port yalnızca `127.0.0.1`'e bağlanır. Tek istisna: `share` profili (geçici link, ADR-0013); host'ta
+  port açmaz, yalnızca kullanıcı istediğinde ve onayıyla çalıştırılır, iş bitince kapatılır.
+- Arayüz önce telefon (yatay, dokunmatik) için tasarlanır; masaüstü bozulmamalı. İleride App Store
+  (Capacitor) hedefi var: sunucuya bağımlı özellik ekleme, yalnızca tarayıcı API'leri kullan (ADR-0014).
+- Docker socket mount, `privileged`, `network_mode: host`
   veya ek capability ekleme.
 - Yeni servis, container, imaj veya volume eklemeden önce gerekçesini `docs/DECISIONS.md`'ye yaz
   ve kullanıcıya sor.

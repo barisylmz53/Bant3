@@ -26,6 +26,7 @@ Tüm testler container içinde çalışır. Host'ta Node gerekmez.
 
 - `e2e` servisi `mcr.microsoft.com/playwright:v<sürüm>-noble` imajını kullanır; sürüm
   `@playwright/test` ile aynı olmalıdır. `scripts/check-playwright-version.mjs` bunu test öncesi doğrular.
+- E2E'de telefon görünümü (844×390, `isMobile`, `hasTouch`) Chromium ile taklit edilir; gerçek iOS Safari değildir.
 - Playwright kendi web sunucusunu başlatır: `npm run build && npm run preview` (127.0.0.1:4173).
   Bu yüzden E2E, `app` container'ı çalışmıyorken de çalışır ve production build'i test eder.
 - Canvas pikselleri yerine uygulamanın durum metinleri (`data-testid`) ve gerektiğinde tek piksel

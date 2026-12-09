@@ -12,6 +12,7 @@ kapanmaz. Her fazın sonunda bir kapı (gate) vardır.
 | 4     | 3 bant kuralları: sayı tespiti, sıra, skor                                                 | Bilinen senaryolar doğru sınıflandırılır                     | Tamamlandı |
 | 5     | Kalibrasyon: parametreleri gerçek vuruşlarla karşılaştırma, masse                          | Kalibrasyon raporu                                           | Tamamlandı |
 | 6     | Oyun arayüzü: ıstaka, güç, falso topu, hayalet top ve doluluk göstergesi, geliştirici modu | Playwright ile nişan, vuruş, geliştirici paneli              | Tamamlandı |
+| 7     | Telefon: yatay dokunmatik düzen, PWA, geçici paylaşım linki                                | Telefon görünümünde Playwright testleri                      | Tamamlandı |
 | Sonra | Vuruş optimizasyonu, AI önerileri, RL, kamera analizi, production deployment               | Ayrı planlanacak                                             | -          |
 
 ## Sıradaki işler (geri bildirime göre)
@@ -20,4 +21,5 @@ kapanmaz. Her fazın sonunda bir kapı (gate) vardır.
 2. Bant modeli: Han 2005 / Mathavan modelini değerlendir (bant başına hız kaybı)
 3. Masse, ıstaka eğimi, squirt
 4. Sonra: vuruş optimizasyonu (headless arama), AI önerileri, RL ortamı, kamera analizi
-5. Arayüz: telefon/dokunmatik düzeni, ses efektleri, vuruş tekrarı
+5. Arayüz: ses efektleri, titreşim, vuruş tekrarı
+6. App Store: Capacitor ile iOS paketi, ikon/splash, TestFlight (Apple Developer hesabı gerekir)

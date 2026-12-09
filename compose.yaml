@@ -2,6 +2,7 @@
 #   Geliştirme:   docker compose up -d        → http://localhost:5173
 #   Kontroller:   docker compose run --rm app npm run check
 #   E2E testleri: docker compose --profile e2e run --rm e2e
+#   Geçici link:  docker compose --profile share up -d web tunnel  (herkese açık! ADR-0013)
 # Ayrıntılar: README.md
 name: bant3
 
@@ -51,6 +52,53 @@ services:
     command: ['sh', '-c', 'node scripts/check-playwright-version.mjs && npx playwright test']
     mem_limit: ${E2E_MEM_LIMIT:-2g}
     cpus: ${E2E_CPUS:-2}
+
+  # Geçici paylaşım (ADR-0013): production build + Cloudflare quick tunnel.
+  # Host'ta port açılmaz; tünel dışarıya giden bağlantıyla herkese açık, rastgele
+  # bir https://*.trycloudflare.com adresi verir. İş bitince durdurun:
+  #   docker compose --profile share rm -sf web tunnel
+  web:
+    <<: *common
+    profiles: ['share']
+    image: bant3-dev:local
+    build:
+      context: .
+      target: dev
+    command:
+      ['sh', '-c', 'npm run build && exec npx vite preview --host 0.0.0.0 --port 4173 --strictPort']
+    expose:
+      - '4173'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4173/').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    mem_limit: ${APP_MEM_LIMIT:-1g}
+    cpus: ${APP_CPUS:-2}
+
+  tunnel:
+    profiles: ['share']
+    image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+    command: ['tunnel', '--no-autoupdate', '--protocol', 'http2', '--url', 'http://web:4173']
+    depends_on:
+      web:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 256m
+    cpus: 0.5
 
 volumes:
   node_modules:

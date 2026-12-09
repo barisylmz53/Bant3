@@ -9,6 +9,23 @@ async function aimAt(page: Page, fx: number, fy: number) {
   await page.mouse.up();
 }
 
+/** Güç çubuğunu klavyeyle ayarlar: Home = en düşük (0,5 m/s), Shift+↑ = +1, ↑ = +0,1. */
+async function setPower(page: Page, value: number) {
+  const bar = page.getByTestId('power');
+  await bar.focus();
+  await bar.press('Home');
+  let v = 0.5;
+  while (value - v >= 1 - 1e-9) {
+    await bar.press('Shift+ArrowUp');
+    v += 1;
+  }
+  while (value - v >= 0.1 - 1e-9) {
+    await bar.press('ArrowUp');
+    v += 0.1;
+  }
+  await expect(bar).toHaveAttribute('aria-valuenow', String(value));
+}
+
 test('uygulama açılır, masa, toplar ve nişan yardımı çizilir', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -69,7 +86,7 @@ test('vuruş yapılır, toplar hareket eder ve durur', async ({ page }) => {
   await aimAt(page, 0.8, 0.25);
   await page.getByTestId('spin-picker').click({ position: { x: 70, y: 40 } });
   await expect(page.getByTestId('spin-value')).not.toHaveText('orta');
-  await page.getByTestId('power').fill('4');
+  await setPower(page, 4);
 
   await page.getByRole('button', { name: 'Vur' }).click();
   await expect(page.getByTestId('status')).toHaveText('Toplar hareket ediyor');
@@ -86,7 +103,7 @@ test('kaçırılan vuruşta sıra Oyuncu 2 (sarı) ye geçer, Yeni oyun sıfırl
 
   // Çok yavaş, alt banda doğru: hiçbir topa ulaşamaz, sayı olamaz.
   await aimAt(page, 0.25, 0.95);
-  await page.getByTestId('power').fill('0.5');
+  await setPower(page, 0.5);
   await page.getByRole('button', { name: 'Vur' }).click();
   await page.getByRole('button', { name: 'Sona atla' }).click();
 
@@ -108,4 +125,55 @@ test('geliştirici modunda fizik ayarları değiştirilebilir ve varsayılana d�
   await expect(page.getByTestId('physics-panel')).toContainText('Bant esnekliği (ec): 0.95');
   await page.getByRole('button', { name: 'Varsayılana dön' }).click();
   await expect(page.getByTestId('physics-panel')).toContainText('Bant esnekliği (ec): 0.85');
+});
+
+test.describe('telefon (yatay, dokunmatik)', () => {
+  test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+
+  test('kontroller ekrana sığar, dokunarak nişan alınır ve vurulur', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // Sayfa kaymaz: içerik ekran yüksekliğini aşmaz.
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    for (const id of ['table-canvas', 'spin-picker', 'power', 'hit-indicator']) {
+      await expect(page.getByTestId(id)).toBeInViewport();
+    }
+    await expect(page.getByRole('button', { name: 'Vur' })).toBeInViewport();
+
+    // Kısa dokunuş: nişan dokunulan yere döner.
+    const angle = page.getByTestId('angle');
+    const before = await angle.textContent();
+    const box = await page.getByTestId('table-canvas').boundingBox();
+    if (!box) throw new Error('canvas yok');
+    await page.touchscreen.tap(box.x + box.width * 0.5, box.y + box.height * 0.85);
+    await expect(angle).not.toHaveText(before ?? '');
+
+    // Güç çubuğu dikey: alttan yukarı doğru artar.
+    const bar = page.getByTestId('power');
+    const pb = await bar.boundingBox();
+    if (!pb) throw new Error('güç çubuğu yok');
+    expect(pb.height).toBeGreaterThan(pb.width);
+    await page.touchscreen.tap(pb.x + pb.width / 2, pb.y + pb.height * 0.9);
+    const low = Number(await bar.getAttribute('aria-valuenow'));
+    await page.touchscreen.tap(pb.x + pb.width / 2, pb.y + pb.height * 0.1);
+    const high = Number(await bar.getAttribute('aria-valuenow'));
+    expect(high).toBeGreaterThan(low);
+
+    await page.getByRole('button', { name: 'Vur' }).tap();
+    await expect(page.getByTestId('status')).toHaveText('Toplar hareket ediyor');
+    await page.getByRole('button', { name: 'Sona atla' }).tap();
+    await expect(page.getByTestId('shot-summary')).toContainText(/Sayı/);
+    expect(errors).toEqual([]);
+  });
+
+  test('dikey tutulunca yan çevirme uyarısı gösterilir', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await expect(page.getByText('Telefonu yan çevir')).toBeVisible();
+  });
 });

@@ -70,6 +70,22 @@ E2E raporu: `playwright-report/index.html`.
 - Playwright imaj sürümü (`compose.yaml`) ile `@playwright/test` sürümü aynı olmalıdır;
   E2E komutu bunu test öncesi kontrol eder.
 
+## Telefondan denemek (geçici link)
+
+Oyun telefonda yatay ekran için tasarlandı. Evdeki bilgisayarda production build'i
+herkese açık, geçici bir adresle paylaşmak için (Cloudflare quick tunnel, hesap gerekmez):
+
+```bash
+docker compose --profile share up -d web tunnel
+docker compose logs tunnel        # içinde https://<rastgele>.trycloudflare.com adresi
+docker compose --profile share rm -sf web tunnel   # işin bitince linki kapat
+```
+
+- Adres **herkese açıktır** ve tahmin edilmesi zor olsa da gizli değildir. Tünel kapanınca adres ölür;
+  her açılışta yeni bir adres gelir. Host'ta port açılmaz (ADR-0013).
+- iPhone'da Safari ile açıp **Paylaş → Ana Ekrana Ekle** yapılırsa tarayıcı çubuğu olmadan tam ekran açılır.
+- Kod değiştiyse `web` servisini yeniden başlatın (açılışta yeniden build eder).
+
 ## Sorun giderme
 
 | Belirti                                 | Çözüm                                                                                                                                |

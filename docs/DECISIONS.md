@@ -114,3 +114,34 @@ Biçim: Tarih · Durum · Bağlam · Karar · Alternatifler · Sonuçlar.
 - **Alternatifler:** Varsayılan olarak tam fizik yolunu göstermek (3 bantta oyunu fazla kolaylaştırır);
   3D/WebGL (kullanıcı 2D istedi); hazır oyun arayüzü kütüphanesi (gereksiz bağımlılık).
 - **Sonuçlar:** Görsel referans yalnızca mekanik için kullanıldı; görsel dil özgündür.
+
+## ADR-0013: Geçici paylaşım linki (`share` profili, Cloudflare quick tunnel)
+
+- **Tarih:** 2026-12-09 · **Durum:** Kabul (kullanıcı onayıyla)
+- **Bağlam:** Kullanıcı oyunu evden uzaktayken iPhone'dan denemek istiyor. Kalıcı kural: portlar yalnızca
+  `127.0.0.1`'e bağlanır.
+- **Karar:** Ayrı `share` Compose profili: `web` (aynı dev imajı; açılışta `npm run build`, ardından
+  `vite preview` container ağında 4173'te) ve `tunnel` (`cloudflare/cloudflared:2026.12.0`, sürüm ve digest
+  sabit; `read_only`, `cap_drop: ALL`, `no-new-privileges`, 256 MB). Host'ta port açılmaz; tünel dışarı
+  giden bağlantıyla `https://<rastgele>.trycloudflare.com` adresi verir. `vite.config.ts` preview için
+  yalnızca `.trycloudflare.com` host başlığına izin verir. Dev sunucusu (HMR, kaynak dosyalar) paylaşılmaz.
+- **Bu, 127.0.0.1 kuralına bilinçli bir istisnadır:** adres herkese açıktır (gizli değildir), yalnızca
+  kullanıcı istediğinde çalıştırılır ve iş bitince `docker compose --profile share rm -sf web tunnel` ile
+  kapatılır. Hesapsız tünelin çalışma garantisi yoktur.
+- **Alternatifler:** Expo Go (React Native gerektirir, bu proje web); yerel ağ IP'si (evden uzakta çalışmaz);
+  Vercel/Netlify gibi kalıcı barındırma (hesap ve production kararı gerekir, ADR-0006 hâlâ geçerli);
+  ngrok (hesap ve token gerekir).
+
+## ADR-0014: Telefon öncelikli arayüz, PWA, ileride Capacitor
+
+- **Tarih:** 2026-12-09 · **Durum:** Kabul
+- **Bağlam:** Kullanıcı oyunun öncelikle telefondan oynanmasını, ileride App Store'a çıkmasını istiyor.
+- **Karar:** Yatay telefon ekranı için ayrı düzen (CSS grid: solda falso/nişan, ortada masa, sağda dikey güç
+  ve VUR); çentik için `viewport-fit=cover` ve `safe-area-inset`; zoom, kaydırma ve uzun basma menüsü kapalı;
+  dikey tutulunca "yan çevir" uyarısı. Dokunmatik nişan göreli ve yavaştır (parmak açısının %35'i), kısa dokunuş
+  doğrudan nişan alır; ince nişan düğmeleri basılı tutulunca tekrarlar. PWA manifesti ve ikonlar (`public/`);
+  service worker şimdilik yok (önbellek sürüm sorunlarından kaçınmak için).
+- **Capacitor hazırlığı:** Uygulama statik bir SPA olarak kalır (sunucu yok, yalnızca tarayıcı API'leri,
+  göreli varlık yolları). Capacitor eklemek `dist/`'i saran yeni bir katmandır; şimdilik kurulmadı.
+- **Alternatifler:** React Native/Expo'ya taşımak (Canvas ve tüm arayüz yeniden yazılır); dikey düzen
+  (masa 2:1 olduğu için çok küçük kalır).
