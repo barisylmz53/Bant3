@@ -1,7 +1,10 @@
 # Bant3
 
 3 bant karambol bilardosu için fizik tabanlı simülasyon ve yapay zekâ platformu.
-Şu anki durum: **Faz 0 (altyapı)** tamamlandı; fizik motoru henüz yok. Ayrıntı: [docs/PROGRESS.md](docs/PROGRESS.md).
+Şu anki durum: **Faz 3** tamamlandı: fizik motoru, çarpışmalar ve tarayıcıda vuruş arayüzü. Ayrıntı: [docs/PROGRESS.md](docs/PROGRESS.md).
+
+**Kullanım:** Fareyi masada gezdirerek nişan alın, gücü ve falso noktasını (sağdaki top) seçin, **Vur**'a basın.
+Beyaz top ıstaka topudur.
 
 ## Docker-first
 

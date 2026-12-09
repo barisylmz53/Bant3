@@ -32,10 +32,13 @@ Bağımlılık yönü `eslint.config.js` içinde `no-restricted-imports` ile zor
 - Aynı adım içindeki olaylar zamana, eşitlikte top indeksine göre sıralanır (determinizm).
 - Ayrıntı: `PHYSICS.md`.
 
-## Render döngüsü (Faz 3)
+## Oynatma (Faz 3)
 
-`requestAnimationFrame` gerçek zamanı ölçer, accumulator ile sabit fizik adımlarını tüketir,
-iki adım arasında yalnızca görüntüyü interpole eder. FPS fizik sonucunu değiştirmez.
+- "Vur" tıklanınca vuruşun tamamı headless `simulate()` ile hesaplanır (tipik 3 top vuruşu ~50 ms).
+- `requestAnimationFrame` gerçek zamanı × hız (0,25×–4×) kadar oynatma saatini ilerletir;
+  `frameAt` kayıtlı frame'ler arasında yalnızca konumu interpole eder.
+- FPS veya oynatma hızı fizik sonucunu değiştirmez; duraklat, sona atla serbestçe yapılır.
+- Ekranda y ekseni çevrilir (fizikte y yukarı), böylece yönler ve falso doğru görünür.
 
 ## Çalışma ortamı
 

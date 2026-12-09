@@ -21,3 +21,83 @@ canvas {
   max-width: 100%;
   height: auto;
 }
+
+canvas {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.buttons {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 360px;
+}
+
+button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #555;
+  background: #222;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button.primary {
+  background: #2d6cdf;
+  border-color: #2d6cdf;
+  font-weight: 600;
+}
+
+.spin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.spin-ball {
+  position: relative;
+  border-radius: 50%;
+  background: #f4f1e8;
+  cursor: crosshair;
+}
+
+.spin-limit {
+  position: absolute;
+  inset: 25%;
+  border-radius: 50%;
+  border: 1px dashed rgba(0, 0, 0, 0.35);
+}
+
+.spin-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: #2d6cdf;
+}
+
+.error {
+  color: #ff7b72;
+}

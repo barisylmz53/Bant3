@@ -4,8 +4,17 @@ Son güncelleme: 2026-12-09
 
 ## Şu anki durum
 
-**Faz 2 (çarpışmalar) tamamlandı.** Fizik motoru headless olarak 3 topla bantlı masada çalışır.
-Görselleştirme ve vuruş arayüzü (Faz 3) henüz yok; uygulama boş masa çizer.
+**Faz 3 (görselleştirme ve vuruş arayüzü) tamamlandı.** Tarayıcıda 3 top açılış diziliminde görünür;
+fareyle nişan alınır, güç ve falso seçilip vurulur, vuruş animasyonla oynatılır. Oyun kuralları (Faz 4) henüz yok.
+
+## Faz 3: yapılanlar
+
+- `src/game/layout.ts`: açılış dizilimi (beyaz, sarı, kırmızı)
+- `src/render`: `drawScene` (masa, noktalar, toplar, nişan çizgisi, izler), `playback` (frame interpolasyonu),
+  viewport'ta y çevirme ve `toMeters`
+- `src/app`: fareyle nişan, güç kaydırıcısı, falso noktası seçici, Vur / Duraklat / Sona atla / Yeniden diz, hız seçimi,
+  durum ve vuruş özeti (`beyaz: N bant, M top teması`)
+- Testler: 62 unit/integration + 2 Playwright E2E (toplar çizilir; vuruş yapılır, toplar durur). Bulut Docker'da geçti.
 
 ## Faz 2: yapılanlar
 
@@ -82,4 +91,4 @@ Compose v5.8.1), Git 2.56.1. Repo `C:\ClaudeAI\Bant3`. Host'a Node/npm kurulmad�
 
 ## Sonraki adım
 
-Faz 3: görselleştirme ve vuruş arayüzü (bkz. ROADMAP).
+Faz 4: 3 bant oyun kuralları ve skor (bkz. ROADMAP).

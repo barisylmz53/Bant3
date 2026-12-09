@@ -78,3 +78,13 @@ Biçim: Tarih · Durum · Bağlam · Karar · Alternatifler · Sonuçlar.
   kapalı form dördüncü derece çözüm (Ferrari, sayısal kararsız); Mathavan bant modeli
   (daha gerçekçi ama sayısal integrasyon gerektirir, Faz 5'te değerlendirilecek).
 - **Sonuçlar:** Model bilerek değişince golden dosyalar `npx vitest run -u` ile güncellenir ve burada gerekçelendirilir.
+
+## ADR-0010: Önce hesapla, sonra oynat
+
+- **Tarih:** 2026-12-09 · **Durum:** Kabul
+- **Bağlam:** Plan, render döngüsünde accumulator ile fiziği canlı adımlamaktı.
+- **Karar:** Vuruş tıklanınca simülasyonun tamamı hesaplanır, render kayıtlı frame'leri oynatır.
+- **Gerekçe:** Vuruş girdisi oynatma sırasında değişmez; tam sonuç bilindiği için duraklatma, hız ve
+  sona atlama basittir, determinizm korunur. Hesap süresi (~50 ms) fark edilmez.
+- **Alternatifler:** Canlı accumulator (ileride etkileşimli/çok uzun simülasyonda gerekebilir);
+  Web Worker (hesap süresi büyürse).

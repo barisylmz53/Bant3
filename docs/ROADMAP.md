@@ -13,10 +13,9 @@ kapanmaz. Her fazın sonunda bir kapı (gate) vardır.
 | 5     | Kalibrasyon: parametreleri gerçek vuruşlarla karşılaştırma, masse                        | Kalibrasyon raporu                                           | Planlandı                  |
 | Sonra | Vuruş optimizasyonu, AI önerileri, RL, kamera analizi, production deployment             | Ayrı planlanacak                                             | -                          |
 
-## Faz 3 görevleri (taslak)
+## Faz 4 görevleri (taslak)
 
-1. Başlangıç dizilimi (3 top) ve `render` katmanında topları çizme
-2. `requestAnimationFrame` + accumulator ile sabit adımlı oynatma, interpolasyon
-3. Vuruş girişi: yön (fare/dokunma), güç, falso noktası seçici
-4. Oynat / durdur / yavaşlat / adım adım, yörünge izi
-5. Durum özeti (`data-testid`) ve Playwright E2E: vuruş yap, toplar dursun
+1. `src/game`: olay listesinden 3 bant sayı kararı (ikinci topa değmeden önce en az 3 bant)
+2. Oyuncu sırası, skor, ıstaka topunun oyuncuya göre değişmesi (beyaz/sarı)
+3. Kural integration testleri: bilinen sayı, eksik bant, tek top teması, faul senaryoları
+4. Arayüzde skor ve "sayı / sayı değil" göstergesi + E2E
