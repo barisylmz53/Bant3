@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Game } from './Game';
+import { useLang } from './i18n';
 import { Menu, type GameMode } from './Menu';
 
 /** Ekranlar: açılışta ana menü, seçilen modda oyun. Her oyun temiz durumla başlar. */
 export function App() {
   const [mode, setMode] = useState<GameMode | null>(null);
   const [round, setRound] = useState(0);
+  const { t } = useLang();
 
   return (
     <>
@@ -27,7 +29,7 @@ export function App() {
       )}
       <div className="rotate-hint" aria-hidden="true">
         <span className="rotate-icon">⟳</span>
-        Telefonu yan çevir
+        {t.game.rotate}
       </div>
     </>
   );

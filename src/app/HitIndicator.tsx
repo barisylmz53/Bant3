@@ -1,6 +1,6 @@
-import { fullnessLabel, type AimHit } from '../game/aim';
-import { BALL_NAMES } from '../game/layout';
+import { fullnessClass, type AimHit } from '../game/aim';
 import { BALL_COLORS } from '../render/drawScene';
+import { fullnessText, useLang } from './i18n';
 
 const R = 34;
 const W = 2 * R * 3;
@@ -20,18 +20,19 @@ export function HitIndicator({
   /** Toplar hareket ederken: gösterge boş kalır */
   idle?: boolean;
 }) {
+  const { t } = useLang();
   const cx = W / 2;
   const cy = H / 2;
   const offset = hit ? (1 - hit.fullness) * 2 * R * (hit.side === 'left' ? -1 : 1) : 0;
   const target = hit ? (BALL_COLORS[hit.ball] ?? '#fff') : 'transparent';
   const cue = BALL_COLORS[cueBall] ?? '#fff';
-  const label = idle ? '—' : hit ? fullnessLabel(hit.fullness) : 'Topa gitmiyor';
+  const label = idle ? '—' : hit ? fullnessText(t, fullnessClass(hit.fullness)) : t.hit.none;
   const sideText = hit
     ? hit.side === 'center'
-      ? 'ortadan'
+      ? t.hit.center
       : hit.side === 'left'
-        ? 'soldan'
-        : 'sağdan'
+        ? t.hit.left
+        : t.hit.right
     : '';
   const cut = hit ? Math.round((hit.cutAngle * 180) / Math.PI) : 0;
 
@@ -74,7 +75,7 @@ export function HitIndicator({
         <strong data-testid="hit-label">{label}</strong>
         {hit && !idle && (
           <small>
-            {BALL_NAMES[hit.ball]} · {sideText} · {cut}°
+            {t.balls[hit.ball]} · {sideText} · {cut}°
           </small>
         )}
       </div>

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { LangProvider } from './app/LangProvider';
 import './styles.css';
 
 // iOS Safari user-scalable=no'yu yok sayar: iki parmakla yakınlaştırmayı engelle.
@@ -17,6 +18,8 @@ if (!root) throw new Error('#root bulunamadı');
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <LangProvider>
+      <App />
+    </LangProvider>
   </StrictMode>,
 );

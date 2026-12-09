@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { predictAim } from '../game/aim';
 import { ballAt, placeBall } from '../game/placement';
-import { BALL_NAMES, openingLayout } from '../game/layout';
+import { openingLayout } from '../game/layout';
 import { applyShot, currentCueBall, newMatch, type MatchState } from '../game/match';
-import { describeOutcome, evaluateShot, type ShotOutcome } from '../game/rules';
+import { REQUIRED_CUSHIONS, evaluateShot, type ShotOutcome } from '../game/rules';
 import {
   DEFAULT_PARAMS,
   MATCH_TABLE,
@@ -18,6 +18,7 @@ import { BALL_COLORS, drawScene, viewportFor } from '../render/drawScene';
 import { frameAt, trailUntil } from '../render/playback';
 import { toMeters } from '../render/viewport';
 import { HitIndicator } from './HitIndicator';
+import { useLang } from './i18n';
 import type { GameMode } from './Menu';
 import { HoldButton } from './HoldButton';
 import { PhysicsPanel } from './PhysicsPanel';
@@ -65,6 +66,7 @@ const GRAB_REACH = 0.09;
 /** Oyun ekranı. Antrenman: tek kişi, beyaz top, taşı/tekrar. 1v1: iki oyuncu sırayla. */
 export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
   const training = mode === 'training';
+  const { t } = useLang();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const aiming = useRef<{
     touch: boolean;
@@ -359,26 +361,26 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
     const hits = events.filter(
       (e) => e.type === 'ballBall' && (e.a === shotCue || e.b === shotCue),
     ).length;
-    const progress = `${BALL_NAMES[shotCue] ?? ''}: ${String(cushions)} bant, ${String(hits)} top teması`;
-    return busy ? progress : `${progress}. ${describeOutcome(playback.outcome)}`;
-  }, [playback, busy, shotCue]);
+    const progress = t.progress(t.balls[shotCue] ?? '', cushions, hits);
+    return busy ? progress : `${progress}. ${t.outcome(playback.outcome, REQUIRED_CUSHIONS)}`;
+  }, [playback, busy, shotCue, t]);
 
   const status = moving
-    ? 'Topları sürükleyerek yerleştir'
+    ? t.game.statusMoveBalls
     : busy
       ? playback.playing
-        ? 'Toplar hareket ediyor'
-        : 'Duraklatıldı'
+        ? t.game.statusMoving
+        : t.game.statusPaused
       : !training && match.winner !== null
-        ? `${match.players[match.winner].name} kazandı!`
+        ? t.wins(t.player(match.winner))
         : playback
-          ? 'Toplar durdu'
-          : 'Nişan al ve vur';
+          ? t.game.statusStopped
+          : t.game.statusAim;
   const turn = training
-    ? 'Antrenman · beyaz top'
+    ? t.game.trainingTurn
     : match.winner !== null
-      ? `${match.players[match.winner].name} kazandı!`
-      : `Sıra: ${match.players[match.current].name} (${BALL_NAMES[CUE] ?? ''})`;
+      ? t.wins(t.player(match.winner))
+      : t.turn(t.player(match.current), t.balls[CUE] ?? '');
   const scored = !busy && playback?.outcome.scored === true;
   const doneShots = busy ? shots.length - 1 : shots.length;
   const points = shots.slice(0, doneShots).filter((o) => o.scored).length;
@@ -387,23 +389,23 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
     <main className="app">
       <header className="hud">
         <div className="brand">
-          <button type="button" className="back" onClick={onExit} aria-label="Ana menü">
-            ‹ Menü
+          <button type="button" className="back" onClick={onExit} aria-label={t.game.backAria}>
+            {t.game.back}
           </button>
-          <span className="mode-name">{training ? 'Antrenman' : '1v1 Offline'}</span>
+          <span className="mode-name">{training ? t.game.trainingName : t.game.versusName}</span>
         </div>
         {training ? (
           <section className="scoreboard" data-testid="scoreboard">
             <div className="stat" data-testid="training-points">
-              <span className="name">Sayı</span>
+              <span className="name">{t.game.points}</span>
               <strong className="points">{points}</strong>
             </div>
             <div className="stat" data-testid="training-shots">
-              <span className="name">Atış</span>
+              <span className="name">{t.game.shots}</span>
               <strong className="points">{doneShots}</strong>
             </div>
             <div className="stat">
-              <span className="name">Başarı</span>
+              <span className="name">{t.game.success}</span>
               <strong className="points small">
                 {doneShots > 0 ? `%${String(Math.round((points / doneShots) * 100))}` : '–'}
               </strong>
@@ -422,19 +424,19 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
                   style={{ background: BALL_COLORS[p.cueBall] }}
                   aria-hidden="true"
                 />
-                <span className="name">{p.name}</span>
+                <span className="name">{t.player(i)}</span>
                 <strong className="points">{match.scores[i]}</strong>
               </div>
             ))}
             <div className="meta">
               <span>
-                Hedef <b>{match.target}</b>
+                {t.game.target} <b>{match.target}</b>
               </span>
               <span>
-                Istaka <b>{match.innings}</b>
+                {t.game.innings} <b>{match.innings}</b>
               </span>
               <span>
-                Seri <b>{match.run}</b>
+                {t.game.run} <b>{match.run}</b>
               </span>
             </div>
           </section>
@@ -442,7 +444,7 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
         <div className="menu">
           {training ? (
             <>
-              <label className="toggle" title="Falso dahil gerçek yolu gösterir">
+              <label className="toggle" title={t.game.pathTitle}>
                 <input
                   type="checkbox"
                   data-testid="path-toggle"
@@ -451,10 +453,10 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
                     setShowPath(e.target.checked);
                   }}
                 />
-                Yol
+                {t.game.path}
               </label>
               <button type="button" className="tool" onClick={reset} disabled={busy}>
-                ⟲ Baştan
+                {t.game.restart}
               </button>
               <button
                 type="button"
@@ -462,7 +464,7 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
                 onClick={retry}
                 disabled={busy || !playback || moving}
               >
-                ↺ Tekrar
+                {t.game.retry}
               </button>
               <button
                 type="button"
@@ -471,12 +473,12 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
                 disabled={busy}
                 aria-pressed={moving}
               >
-                ✥ {moving ? 'Bitti' : 'Taşı'}
+                {moving ? t.game.moveDone : t.game.move}
               </button>
             </>
           ) : (
             <button type="button" onClick={reset}>
-              Yeni oyun
+              {t.game.newGame}
             </button>
           )}
         </div>
@@ -500,7 +502,7 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
           data-testid="table-canvas"
           className={moving ? 'moving' : canShoot ? 'aiming' : undefined}
           style={{ aspectRatio: `${String(VIEW.width)} / ${String(VIEW.height)}` }}
-          aria-label="Bilardo masası: nişan almak için masaya dokunun veya sürükleyin"
+          aria-label={t.game.canvasAria}
           onPointerDown={onAimStart}
           onPointerMove={onAimMove}
           onPointerUp={onAimEnd}
@@ -522,15 +524,15 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
           <HitIndicator hit={aim?.hit ?? null} cueBall={CUE} idle={!canShoot} />
 
           <div className="aim-fine">
-            <span className="label">İnce nişan</span>
+            <span className="label">{t.game.fineAim}</span>
             <div className="row">
-              <HoldButton label="Sola çevir" disabled={!canShoot} onStep={turnLeft}>
+              <HoldButton label={t.game.turnLeft} disabled={!canShoot} onStep={turnLeft}>
                 ◀
               </HoldButton>
               <span className="angle" data-testid="angle">
                 {(((direction * 180) / Math.PI + 360) % 360).toFixed(1)}°
               </span>
-              <HoldButton label="Sağa çevir" disabled={!canShoot} onStep={turnRight}>
+              <HoldButton label={t.game.turnRight} disabled={!canShoot} onStep={turnRight}>
                 ▶
               </HoldButton>
             </div>
@@ -555,12 +557,12 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
                     setPlayback((p) => (p ? { ...p, playing: !p.playing } : p));
                   }}
                 >
-                  {playback.playing ? 'Duraklat' : 'Devam'}
+                  {playback.playing ? t.game.pause : t.game.resume}
                 </button>
                 <button type="button" onClick={skip}>
-                  Sona atla
+                  {t.game.skip}
                 </button>
-                <div className="speeds" role="group" aria-label="Oynatma hızı">
+                <div className="speeds" role="group" aria-label={t.game.speed}>
                   {SPEEDS.map((s) => (
                     <button
                       key={s}
@@ -577,16 +579,14 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
               </>
             ) : (
               <button type="button" className="shoot" onClick={shoot} disabled={!canShoot}>
-                Vur
+                {t.game.shoot}
               </button>
             )}
           </div>
         </div>
       </section>
 
-      <p className="hint">
-        Masaya basıp sürükleyerek nişan al · ←/→ ince ayar (Shift ile hızlı) · ↑/↓ güç · Boşluk vur
-      </p>
+      <p className="hint">{t.game.hint}</p>
       {DEV && <PhysicsPanel value={params} onChange={setParams} disabled={busy} />}
     </main>
   );

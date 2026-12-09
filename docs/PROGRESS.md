@@ -4,8 +4,17 @@ Son güncelleme: 2026-12-09
 
 ## Şu anki durum
 
-**Faz 8 (ana menü ve antrenman) tamamlandı.** Uygulama ana menüyle açılır: Antrenman, 1v1 Offline,
-Online (yakında). Antrenmanda Baştan, Tekrar ve Taşı var. Telefon linki kullanıcı onayıyla güncellenir.
+**Faz 9 (dil seçeneği) tamamlandı.** Arayüz Türkçe ve İngilizce. Varsayılan dil cihaz dilinden gelir
+(desteklenmiyorsa Türkçe), menüdeki TR/EN seçimi tarayıcıda hatırlanır.
+
+## Faz 9: yapılanlar
+
+- `src/app/i18n.ts`: iki dilli sözlük (kütüphane yok; eksik çeviri TypeScript hatası verir), `detectLang`,
+  `LangProvider` (localStorage `bant3.lang`, `<html lang>` güncellenir)
+- Menü, oyun ekranı, göstergeler, sonuç metinleri çevrildi. Oyun katmanı metin üretmez: doluluk
+  `fullnessClass` ile sınıf döner, metni arayüz seçer. Geliştirici fizik paneli yalnızca Türkçe.
+- Playwright `locale: tr-TR`; dil değiştirme ve hatırlama E2E testi
+- Testler: 101 unit/integration, 9 Playwright E2E. Bulut Docker'da geçti.
 
 ## Faz 8: yapılanlar
 

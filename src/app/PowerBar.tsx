@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { useLang } from './i18n';
 
 /**
  * Güç çubuğu. Yönünü kendi boyutundan anlar: yüksekliği genişliğinden büyükse
@@ -18,6 +19,7 @@ export function PowerBar({
   onChange: (v: number) => void;
   disabled: boolean;
 }) {
+  const { t } = useLang();
   const dragging = useRef(false);
   const pct = Math.round(((value - min) / (max - min)) * 100);
 
@@ -47,14 +49,14 @@ export function PowerBar({
   return (
     <div className="power">
       <span className="label">
-        Güç <b data-testid="power-value">{pct}%</b>
+        {t.game.power} <b data-testid="power-value">{pct}%</b>
       </span>
       <div
         className={disabled ? 'power-track disabled' : 'power-track'}
         data-testid="power"
         role="slider"
         tabIndex={disabled ? -1 : 0}
-        aria-label="Vuruş gücü"
+        aria-label={t.game.powerAria}
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={value}

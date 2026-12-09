@@ -7,7 +7,7 @@ import {
   type BallState,
   type WorldState,
 } from '../physics';
-import { fullnessLabel, predictAim } from './aim';
+import { fullnessClass, predictAim } from './aim';
 
 const R = MATCH_TABLE.ballDiameter / 2;
 const still = (x: number, y: number): BallState =>
@@ -39,7 +39,7 @@ describe('predictAim', () => {
     expect(h.fullness).toBeCloseTo(0.5, 12);
     expect(h.cutAngle).toBeCloseTo(Math.PI / 6, 12);
     expect(h.side).toBe('right');
-    expect(fullnessLabel(h.fullness)).toBe('1/2');
+    expect(fullnessClass(h.fullness)).toBe('1/2');
     const dot = h.objectDirection.x * h.cueDirection.x + h.objectDirection.y * h.cueDirection.y;
     expect(dot).toBeCloseTo(0, 12);
     // Hedef y+ yönüne (sola) itilir, ıstaka topu sağa (y−) sapar.
@@ -52,7 +52,7 @@ describe('predictAim', () => {
     const h = predictAim(w, 0, 0, MATCH_TABLE).hit;
     expect(h?.side).toBe('left');
     expect(h?.fullness).toBeCloseTo(0.05, 12);
-    expect(fullnessLabel(h?.fullness ?? 0)).toBe('İnce');
+    expect(fullnessClass(h?.fullness ?? 0)).toBe('thin');
   });
 
   it('en yakın topu seçer, arkadaki topu ve geriyi yok sayar', () => {

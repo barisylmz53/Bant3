@@ -87,13 +87,15 @@ export function predictAim(
   return { path, cushions, hit: null };
 }
 
-/** Kesme açısından doluluk sınıfı (ekranda gösterilecek kısa ad). */
-export function fullnessLabel(fullness: number): string {
-  if (fullness > 0.94) return 'Tam dolu';
+/** Doluluk sınıfı: ekranda gösterilecek kaba ölçek (metni arayüz katmanı çevirir) */
+export type FullnessClass = 'full' | '3/4' | '1/2' | '1/4' | 'thin';
+
+export function fullnessClass(fullness: number): FullnessClass {
+  if (fullness > 0.94) return 'full';
   if (fullness > 0.66) return '3/4';
   if (fullness > 0.4) return '1/2';
   if (fullness > 0.15) return '1/4';
-  return 'İnce';
+  return 'thin';
 }
 
 function firstBall(

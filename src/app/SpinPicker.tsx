@@ -1,4 +1,5 @@
 import { useRef, type PointerEvent } from 'react';
+import { useLang, type Dict } from './i18n';
 import { clampSpin, type Spin } from './spin';
 
 const SIZE = 96;
@@ -23,7 +24,8 @@ export function SpinPicker({
   };
   const dotX = ((value.side + 1) / 2) * SIZE;
   const dotY = ((1 - value.height) / 2) * SIZE;
-  const label = describe(value);
+  const { t } = useLang();
+  const label = describe(value, t);
 
   return (
     <div className="spin">
@@ -31,7 +33,7 @@ export function SpinPicker({
         className={disabled ? 'spin-ball disabled' : 'spin-ball'}
         data-testid="spin-picker"
         role="slider"
-        aria-label="Falso noktası"
+        aria-label={t.spin.aria}
         aria-valuetext={label}
         style={{ width: SIZE, height: SIZE }}
         onPointerDown={(e) => {
@@ -58,9 +60,9 @@ export function SpinPicker({
   );
 }
 
-function describe(s: Spin): string {
+function describe(s: Spin, t: Dict): string {
   const parts: string[] = [];
-  if (Math.abs(s.height) >= 0.05) parts.push(s.height > 0 ? 'takip' : 'geri');
-  if (Math.abs(s.side) >= 0.05) parts.push(s.side > 0 ? 'sağ falso' : 'sol falso');
-  return parts.length ? parts.join(' + ') : 'orta';
+  if (Math.abs(s.height) >= 0.05) parts.push(s.height > 0 ? t.spin.follow : t.spin.draw);
+  if (Math.abs(s.side) >= 0.05) parts.push(s.side > 0 ? t.spin.right : t.spin.left);
+  return parts.length ? parts.join(' + ') : t.spin.center;
 }

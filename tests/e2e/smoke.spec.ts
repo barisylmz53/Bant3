@@ -209,6 +209,26 @@ test('antrenman: Taşı ile top yerleştirilir, Tekrar son atışı geri alır, 
   await expect(page.getByTestId('main-menu')).toBeVisible();
 });
 
+test('dil: İngilizceye geçilir, seçim hatırlanır', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('3 bant karambol · gerçek fizik')).toBeVisible();
+  await page.getByTestId('lang-en').click();
+  await expect(page.getByText('3-cushion carom · real physics')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+  await page.reload();
+  await expect(page.getByTestId('lang-en')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('mode-training').click();
+  await expect(page.getByTestId('status')).toHaveText('Aim and shoot');
+  await page.getByRole('button', { name: 'Shoot' }).click();
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.getByTestId('shot-summary')).toContainText(/white: \d+ cushions/);
+
+  await page.getByRole('button', { name: 'Main menu' }).click();
+  await page.getByTestId('lang-tr').click();
+  await expect(page.getByText('3 bant karambol · gerçek fizik')).toBeVisible();
+});
+
 test.describe('telefon (yatay, dokunmatik)', () => {
   test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
 

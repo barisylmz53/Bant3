@@ -14,6 +14,7 @@ kapanmaz. Her fazın sonunda bir kapı (gate) vardır.
 | 6     | Oyun arayüzü: ıstaka, güç, falso topu, hayalet top ve doluluk göstergesi, geliştirici modu | Playwright ile nişan, vuruş, geliştirici paneli              | Tamamlandı |
 | 7     | Telefon: yatay dokunmatik düzen, PWA, geçici paylaşım linki                                | Telefon görünümünde Playwright testleri                      | Tamamlandı |
 | 8     | Ana menü (Antrenman, 1v1, Online yakında), antrenman araçları: Baştan, Tekrar, Taşı        | Playwright ile menü ve antrenman akışı                       | Tamamlandı |
+| 9     | Türkçe / İngilizce arayüz, cihaz diline göre varsayılan                                    | Playwright ile dil değiştirme                                | Tamamlandı |
 | Sonra | Vuruş optimizasyonu, AI önerileri, RL, kamera analizi, production deployment               | Ayrı planlanacak                                             | -          |
 
 ## Sıradaki işler (geri bildirime göre)
