@@ -17,7 +17,9 @@ ekrana eklenebilir (PWA). Geçici paylaşım linki için `share` Compose profili
 - `share` profili: production build + Cloudflare quick tunnel; host'ta port yok. Bulutta `web` sağlıklı
   başladı; tünel bulut ağından Cloudflare'e çıkamadı (beklenen), kullanıcının bilgisayarında denenecek.
 - E2E: telefon görünümü (844×390, dokunmatik) ve dikey uyarı testleri; güç çubuğu artık klavyeyle ayarlanıyor
-- Testler: 89 unit/integration, 7 Playwright E2E. Bulut Docker'da geçti.
+- iPhone geri bildirimi: nişan çizgisi ilk bantta kırılıp yalnızca 0,25 m devam eder (önceden ikinci
+  banda kadar uzanıyordu); top izleri toplar durunca silinir.
+- Testler: 91 unit/integration, 7 Playwright E2E. Bulut Docker'da geçti.
 - Gerçek iPhone/Safari'de henüz denenmedi (Playwright yalnızca Chromium ile telefon görünümünü taklit eder).
 
 ## Faz 6: yapılanlar

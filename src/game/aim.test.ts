@@ -86,4 +86,28 @@ describe('predictAim', () => {
     expect(p2.x - c.x).toBeGreaterThan(0);
     expect((p2.y - c.y) / (p2.x - c.x)).toBeCloseTo(-1, 12);
   });
+
+  it('bant sonrası kısa gösterim: yol bantta kırılır, ardından yalnızca verilen uzunluk kadar sürer', () => {
+    const R2 = R;
+    const w = world([0.5, 0.5]);
+    const a = predictAim(w, 0, Math.PI / 4, MATCH_TABLE, { afterCushionLength: 0.2 });
+    expect(a.cushions).toHaveLength(1);
+    const [, c, end] = a.path;
+    if (!c || !end) throw new Error('yol kısa');
+    expect(c.y).toBeCloseTo(MATCH_TABLE.playingWidth - R2, 12);
+    expect(Math.hypot(end.x - c.x, end.y - c.y)).toBeCloseTo(0.2, 12);
+    expect(a.hit).toBeNull();
+  });
+
+  it('bant sonrası kısa yolda top varsa yine isabet gösterir', () => {
+    const L = MATCH_TABLE.playingLength;
+    const w = world([2.4, 0.7], [L - 0.2, 0.7]);
+    // Önce topa çarpar (bant yok); top bant ile ıstaka topu arasında.
+    expect(predictAim(w, 0, 0, MATCH_TABLE, { afterCushionLength: 0.1 }).hit?.ball).toBe(1);
+    const w2 = world([2.4, 0.7], [2.3, 0.7]);
+    // Bant dönüşünde 0,1 m içinde değil: isabet yok.
+    expect(predictAim(w2, 0, 0, MATCH_TABLE, { afterCushionLength: 0.1 }).hit).toBeNull();
+    // Yeterince uzun gösterimde isabet var.
+    expect(predictAim(w2, 0, 0, MATCH_TABLE, { afterCushionLength: 1 }).hit?.ball).toBe(1);
+  });
 });

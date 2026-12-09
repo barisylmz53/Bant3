@@ -38,6 +38,8 @@ export interface AimOptions {
   readonly maxCushions?: number;
   /** Bant yoksa ya da top bulunmazsa en uzun yol [m] */
   readonly maxLength?: number;
+  /** İlk banttan sonra gösterilecek en uzun yol [m] (yalnızca yönü belli etmek için) */
+  readonly afterCushionLength?: number;
 }
 
 const EPS = 1e-9;
@@ -51,6 +53,7 @@ export function predictAim(
 ): AimPrediction {
   const maxCushions = options.maxCushions ?? 1;
   const maxLength = options.maxLength ?? 6;
+  const afterCushion = options.afterCushionLength ?? Infinity;
   const cue = world.balls[cueIndex];
   if (!cue) throw new RangeError(`Top yok: ${String(cueIndex)}`);
 
@@ -78,7 +81,7 @@ export function predictAim(
     p = { x: p.x + d.x * wall.t, y: p.y + d.y * wall.t };
     path.push(p);
     cushions.push(p);
-    remaining -= wall.t;
+    remaining = Math.min(remaining - wall.t, afterCushion);
     d = wall.axis === 'x' ? { x: -d.x, y: d.y } : { x: d.x, y: -d.y };
   }
   return { path, cushions, hit: null };

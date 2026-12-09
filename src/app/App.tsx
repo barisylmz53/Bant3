@@ -33,6 +33,8 @@ const FINE_STEP = (0.1 * Math.PI) / 180;
 const SPEEDS = [1, 2, 4] as const;
 /** Dokunmatik sürüklemede açı kazancı: parmağın döndüğü açının bu kadarı uygulanır */
 const TOUCH_AIM_GAIN = 0.35;
+/** Nişan çizgisi ilk banttan sonra yalnızca bu kadar uzar [m]: yönü belli eder, yolu ele vermez */
+const AFTER_CUSHION_PREVIEW = 0.25;
 /** Bu kadar pikselden az hareket "dokunuş" sayılır */
 const TAP_SLOP = 8;
 /** Fizik ayarları paneli yalnızca geliştirici modunda: adres sonuna ?dev eklenince */
@@ -86,7 +88,12 @@ export function App() {
   const canShoot = !busy && match.winner === null;
 
   const aim = useMemo(
-    () => (busy ? null : predictAim(resting, CUE, direction, MATCH_TABLE)),
+    () =>
+      busy
+        ? null
+        : predictAim(resting, CUE, direction, MATCH_TABLE, {
+            afterCushionLength: AFTER_CUSHION_PREVIEW,
+          }),
     [busy, resting, CUE, direction],
   );
 
@@ -121,10 +128,11 @@ export function App() {
 
   const trails = useMemo(
     () =>
-      playback && playback.time > 0
+      // İzler yalnızca toplar hareket ederken; durunca masa temizlenir.
+      busy && playback.time > 0
         ? playback.result.final.balls.map((_, i) => trailUntil(playback.result, i, playback.time))
         : [],
-    [playback],
+    [playback, busy],
   );
 
   // Canvas çizimi (DPR ile keskin)
