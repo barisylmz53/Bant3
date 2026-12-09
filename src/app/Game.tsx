@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { predictAim } from '../game/aim';
+import { impactsBetween, impactsOf, type Impact } from '../game/impacts';
 import { DRILLS, drillById, drillWorld, type DrillId } from '../game/drills';
 import { ballAt, placeBall } from '../game/placement';
 import { openingLayout } from '../game/layout';
@@ -19,6 +20,7 @@ import {
 import { BALL_COLORS, drawScene, viewportFor } from '../render/drawScene';
 import { frameAt, trailUntil } from '../render/playback';
 import { toMeters } from '../render/viewport';
+import { hapticImpact, hapticOnStrike } from './haptics';
 import { HitIndicator } from './HitIndicator';
 import { DrillGuide } from './DrillGuide';
 import { useLang } from './i18n';
@@ -26,6 +28,8 @@ import type { GameMode } from './Menu';
 import { HoldButton } from './HoldButton';
 import { PhysicsPanel } from './PhysicsPanel';
 import { PowerBar } from './PowerBar';
+import { updateSettings, useSettings } from './settings';
+import { playImpact, unlockAudio } from './sound';
 import type { Spin } from './spin';
 import { SpinPicker } from './SpinPicker';
 
@@ -36,7 +40,19 @@ const MAX_POWER = 8;
 /** Istakanın topa doğru ilerleme animasyonu [s] (simülasyon zamanından önce) */
 const STRIKE_TIME = 0.14;
 const FINE_STEP = (0.1 * Math.PI) / 180;
-const SPEEDS = [1, 2, 4] as const;
+/** Oynatma hızları; 1'den küçükler yavaş çekim */
+const SPEEDS = [0.25, 0.5, 1, 2, 4] as const;
+const SPEED_LABEL: Record<(typeof SPEEDS)[number], string> = {
+  0.25: '¼×',
+  0.5: '½×',
+  1: '1×',
+  2: '2×',
+  4: '4×',
+};
+/** İleri/geri sarma adımı [s] */
+const SEEK_STEP = 0.5;
+/** Bir karede bundan uzun atlanırsa (sona atla, sarma) aradaki sesler çalınmaz [s] */
+const MAX_SOUND_GAP = 0.25;
 /** Dokunmatik sürüklemede açı kazancı: parmağın döndüğü açının bu kadarı uygulanır */
 const TOUCH_AIM_GAIN = 0.35;
 /** Nişan çizgisi ilk banttan sonra yalnızca bu kadar uzar [m]: yönü belli eder, yolu ele vermez */
@@ -60,6 +76,10 @@ interface Playback {
   readonly outcome: ShotOutcome;
   /** Antrenman istatistiğine sayıldı mı (rehber demosu sayılmaz) */
   readonly recorded: boolean;
+  /** Ses ve titreşim için çarpmalar */
+  readonly impacts: readonly Impact[];
+  /** Biten vuruş yeniden izleniyor (sonuç zaten sayıldı) */
+  readonly replay: boolean;
 }
 
 /** Istaka ucunun topa uzaklığı: güç arttıkça daha geri çekilir [m] */
@@ -98,12 +118,17 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
   /** Antrenman: seçili rehber atışı ve rehber listesi */
   const [drillId, setDrillId] = useState<DrillId | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
+  const settings = useSettings();
+  /** Sesi çalınmış son oynatma zamanı */
+  const heard = useRef(-Infinity);
 
   const busy = playback !== null && playback.time < playback.result.final.time;
   const shown = playback ? frameAt(playback.result, playback.time) : world;
   const resting = playback ? playback.result.final : world;
+  /** Vuruşun sonucu sayıldı mı: toplar durdu ya da tekrar izleniyor */
+  const settled = !busy || playback.replay;
   const match = playback
-    ? busy
+    ? !settled
       ? playback.before
       : applyShot(playback.before, playback.outcome)
     : startMatch;
@@ -149,6 +174,19 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
       cancelAnimationFrame(raf);
     };
   }, [playback?.playing, speed]);
+
+  // Ses ve titreşim: oynatma ilerledikçe aradaki çarpmalar. Sona atlama ya da
+  // sarmada (büyük sıçrama) çalınmaz.
+  useEffect(() => {
+    if (!playback) return;
+    const prev = heard.current;
+    heard.current = playback.time;
+    if (playback.time - prev > MAX_SOUND_GAP) return;
+    for (const i of impactsBetween(playback.impacts, prev, playback.time)) {
+      playImpact(i.kind, i.strength);
+      hapticImpact(i.kind, i.strength);
+    }
+  }, [playback]);
 
   const trails = useMemo(
     () =>
@@ -303,6 +341,8 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
           before: match,
           outcome,
           recorded: record,
+          impacts: impactsOf(result, shot.speed),
+          replay: false,
         });
         if (training && record) setShots((s) => [...s, outcome]);
       } catch (e) {
@@ -314,6 +354,8 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
 
   const shoot = useCallback(() => {
     if (!canShoot) return;
+    unlockAudio();
+    hapticOnStrike();
     fire({ direction, speed: power, side: spin.side, height: spin.height }, resting, true);
   }, [canShoot, fire, direction, power, spin, resting]);
 
@@ -334,12 +376,29 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
   const demoDrill = () => {
     if (!drillId || busy) return;
     const d = drillById(drillId);
+    unlockAudio();
     setupDrill(drillId);
     fire(d.shot, drillWorld(d, params), false);
   };
 
   const skip = () => {
     setPlayback((p) => (p ? { ...p, time: p.result.final.time, playing: false } : p));
+  };
+
+  /** Biten vuruşu baştan, ıstaka animasyonuyla yeniden oynatır */
+  const replay = () => {
+    unlockAudio();
+    setPlayback((p) => (p ? { ...p, time: -STRIKE_TIME, playing: true, replay: true } : p));
+  };
+
+  /** Oynatmada belirli zamana sar; sona varınca oynatma biter */
+  const seek = (time: number) => {
+    setPlayback((p) => {
+      if (!p) return p;
+      const end = p.result.final.time;
+      const t = Math.min(Math.max(time, 0), end);
+      return { ...p, time: t, playing: p.playing && t < end };
+    });
   };
 
   /** Baştan: açılış dizilimi; 1v1'de maç da sıfırlanır, antrenmanda istatistik */
@@ -407,9 +466,13 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
   const status = moving
     ? t.game.statusMoveBalls
     : busy
-      ? playback.playing
-        ? t.game.statusMoving
-        : t.game.statusPaused
+      ? playback.replay
+        ? playback.playing
+          ? t.game.statusReplay
+          : t.game.statusPaused
+        : playback.playing
+          ? t.game.statusMoving
+          : t.game.statusPaused
       : !training && match.winner !== null
         ? t.wins(t.player(match.winner))
         : playback
@@ -421,7 +484,7 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
       ? t.wins(t.player(match.winner))
       : t.turn(t.player(match.current), t.balls[CUE] ?? '');
   const scored = !busy && playback?.outcome.scored === true;
-  const doneShots = busy && playback.recorded ? shots.length - 1 : shots.length;
+  const doneShots = !settled && playback.recorded ? shots.length - 1 : shots.length;
   const points = shots.slice(0, doneShots).filter((o) => o.scored).length;
 
   return (
@@ -481,6 +544,20 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
           </section>
         )}
         <div className="menu">
+          <button
+            type="button"
+            className={settings.sound ? 'tool icon-only on' : 'tool icon-only'}
+            data-testid="sound-toggle"
+            aria-pressed={settings.sound}
+            aria-label={settings.sound ? t.game.mute : t.game.unmute}
+            title={settings.sound ? t.game.mute : t.game.unmute}
+            onClick={() => {
+              unlockAudio();
+              updateSettings({ sound: !settings.sound });
+            }}
+          >
+            {settings.sound ? '🔊' : '🔇'}
+          </button>
           {training ? (
             <>
               <label className="toggle" title={t.game.pathTitle}>
@@ -580,6 +657,40 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
             }}
           />
         )}
+        {busy && (
+          <div className="scrub" data-testid="scrubber">
+            <button
+              type="button"
+              aria-label={t.game.rewind}
+              onClick={() => {
+                seek(playback.time - SEEK_STEP);
+              }}
+            >
+              ⏪
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={playback.result.final.time}
+              step="any"
+              value={Math.max(playback.time, 0)}
+              aria-label={t.game.timeline}
+              data-testid="timeline"
+              onChange={(e) => {
+                seek(Number(e.target.value));
+              }}
+            />
+            <button
+              type="button"
+              aria-label={t.game.forward}
+              onClick={() => {
+                seek(Math.max(playback.time, 0) + SEEK_STEP);
+              }}
+            >
+              ⏩
+            </button>
+          </div>
+        )}
         {error && (
           <p role="alert" className="error">
             {error}
@@ -642,15 +753,28 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
                         setSpeed(s);
                       }}
                     >
-                      {s}×
+                      {SPEED_LABEL[s]}
                     </button>
                   ))}
                 </div>
               </>
             ) : (
-              <button type="button" className="shoot" onClick={shoot} disabled={!canShoot}>
-                {t.game.shoot}
-              </button>
+              <>
+                {playback && (
+                  <button
+                    type="button"
+                    className="replay"
+                    data-testid="replay"
+                    onClick={replay}
+                    disabled={moving}
+                  >
+                    {t.game.replay}
+                  </button>
+                )}
+                <button type="button" className="shoot" onClick={shoot} disabled={!canShoot}>
+                  {t.game.shoot}
+                </button>
+              </>
             )}
           </div>
         </div>

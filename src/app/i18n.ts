@@ -26,6 +26,13 @@ const tr = {
     howTo: 'Nasıl oynanır?',
     gotIt: 'Anladım',
     language: 'Dil',
+    sound: 'Ses',
+    vibration: 'Titreşim',
+    on: 'Açık',
+    off: 'Kapalı',
+    vibrationIos:
+      "iPhone'da web'den titreşim sınırlı: vuruşta hafif bir tık. Tam titreşim uygulama sürümünde.",
+    vibrationNone: 'Bu cihaz ya da tarayıcı titreşimi desteklemiyor.',
     help: [
       [
         'Sayı:',
@@ -77,6 +84,13 @@ const tr = {
     hint: 'Masaya basıp sürükleyerek nişan al · ←/→ ince ayar (Shift ile hızlı) · ↑/↓ güç · Boşluk vur',
     canvasAria: 'Bilardo masası: nişan almak için masaya dokunun veya sürükleyin',
     rotate: 'Telefonu yan çevir',
+    replay: '▶ Yeniden izle',
+    statusReplay: 'Yeniden izleniyor',
+    rewind: 'Geri sar',
+    forward: 'İleri sar',
+    timeline: 'Oynatma zamanı',
+    mute: 'Sesi kapat',
+    unmute: 'Sesi aç',
   },
   hit: {
     none: 'Topa gitmiyor',
@@ -163,6 +177,13 @@ const en: Dict = {
     howTo: 'How to play',
     gotIt: 'Got it',
     language: 'Language',
+    sound: 'Sound',
+    vibration: 'Vibration',
+    on: 'On',
+    off: 'Off',
+    vibrationIos:
+      'On iPhone the web only allows a light tap when you shoot. Full haptics come with the app version.',
+    vibrationNone: 'This device or browser does not support vibration.',
     help: [
       [
         'Point:',
@@ -214,6 +235,13 @@ const en: Dict = {
     hint: 'Press and drag on the table to aim · ←/→ fine aim (Shift for faster) · ↑/↓ power · Space to shoot',
     canvasAria: 'Billiard table: tap or drag on the table to aim',
     rotate: 'Rotate your phone',
+    replay: '▶ Replay',
+    statusReplay: 'Replaying',
+    rewind: 'Rewind',
+    forward: 'Fast forward',
+    timeline: 'Playback time',
+    mute: 'Mute',
+    unmute: 'Unmute',
   },
   hit: {
     none: 'Misses all balls',

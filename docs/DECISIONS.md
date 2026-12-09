@@ -145,3 +145,19 @@ Biçim: Tarih · Durum · Bağlam · Karar · Alternatifler · Sonuçlar.
   göreli varlık yolları). Capacitor eklemek `dist/`'i saran yeni bir katmandır; şimdilik kurulmadı.
 - **Alternatifler:** React Native/Expo'ya taşımak (Canvas ve tüm arayüz yeniden yazılır); dikey düzen
   (masa 2:1 olduğu için çok küçük kalır).
+
+## ADR-0015: Sentezlenmiş sesler, titreşim stratejisi, hafif tekrar izleme
+
+- **Tarih:** 2026-12-09 · **Durum:** Kabul
+- **Bağlam:** Kullanıcı ses, titreşim ve vuruşu tekrar izleme istedi. Simülasyon önceden ve deterministik
+  hesaplanıyor.
+- **Karar (ses):** Ses dosyası yok; ıstaka, top-top ve bant sesleri WebAudio ile anında üretilir (süzülmüş gürültü
+  ve kısa ton). Lisans ve indirme sorunu yok. Şiddet, fizik olayından hemen önceki hıza göre
+  (`src/game/impacts.ts`, saf ve test edilir). iOS ses kilidi ilk dokunuşta açılır. Ayar localStorage'da.
+- **Karar (titreşim):** Vibration API (Android Chrome vb.) varsa çarpmalarda kısa titreşim. iOS Safari bu API'yi
+  desteklemez (MDN, caniuse). iOS 18+ Safari'de dokunuş içinde gizli `switch` kutusuna tıklamak tek bir hafif tık
+  verir; resmî değildir, yalnızca VUR anında kullanılır ve Apple kaldırabilir. Tam iPhone titreşimi Capacitor
+  Haptics ile uygulama paketlenince (ADR-0014).
+- **Karar (tekrar izleme):** Yeni veri saklanmaz; biten vuruşun simülasyonu yeniden oynatılır. Yavaş çekim
+  (¼×, ½×), duraklatma, zaman çizelgesi ve ±0,5 s sarma. Tekrar, skoru ve istatistiği değiştirmez.
+- **Alternatifler:** Kayıtlı ses dosyaları (lisans ve boyut); tekrar için video kaydı (gereksiz, ağır).

@@ -16,6 +16,7 @@ kapanmaz. Her fazın sonunda bir kapı (gate) vardır.
 | 8     | Ana menü (Antrenman, 1v1, Online yakında), antrenman araçları: Baştan, Tekrar, Taşı                 | Playwright ile menü ve antrenman akışı                             | Tamamlandı |
 | 9     | Türkçe / İngilizce arayüz, cihaz diline göre varsayılan                                             | Playwright ile dil değiştirme                                      | Tamamlandı |
 | 10    | Atış rehberi: Turnike, Efe kare, Brikol, Ters falso (havuz, örümcek, perde, viyana tarifi bekliyor) | Integration ile atışların sayı olması, Playwright ile rehber akışı | Tamamlandı |
+| 11    | Ses (WebAudio), titreşim (Android; iPhone uygulama sürümünde), yeniden izleme ve yavaş çekim        | Unit ile çarpma şiddeti, Playwright ile tekrar ve ses ayarı        | Tamamlandı |
 | Sonra | Vuruş optimizasyonu, AI önerileri, RL, kamera analizi, production deployment                        | Ayrı planlanacak                                                   | -          |
 
 ## Sıradaki işler (geri bildirime göre)

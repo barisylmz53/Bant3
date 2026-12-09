@@ -157,6 +157,50 @@ test('kaçırılan vuruşta sıra Oyuncu 2 (sarı) ye geçer, Yeni oyun sıfırl
   await expect(page.getByTestId('turn')).toHaveText('Sıra: Oyuncu 1 (beyaz)');
 });
 
+test('vuruş yeniden izlenir: yavaş çekim, sarma; skor değişmez', async ({ page }) => {
+  await start(page, 'versus');
+  await aimAt(page, 0.25, 0.95);
+  await setPower(page, 2);
+  await expect(page.getByTestId('replay')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Vur' }).click();
+  await expect(page.getByTestId('timeline')).toBeVisible();
+  await page.getByRole('button', { name: 'Sona atla' }).click();
+  const turn = await page.getByTestId('turn').textContent();
+  const summary = await page.getByTestId('shot-summary').textContent();
+
+  await page.getByTestId('replay').click();
+  await expect(page.getByTestId('status')).toHaveText('Yeniden izleniyor');
+  await expect(page.getByTestId('turn')).toHaveText(turn ?? '');
+  await page.getByRole('button', { name: '½×' }).click();
+  await expect(page.getByRole('button', { name: '½×' })).toHaveClass(/on/);
+
+  // Duraklat, geri sar, sonra zaman çizelgesiyle sona git.
+  await page.getByRole('button', { name: 'Duraklat' }).click();
+  await expect(page.getByTestId('status')).toHaveText('Duraklatıldı');
+  const timeline = page.getByTestId('timeline');
+  await timeline.fill('0.5');
+  await expect(timeline).toHaveValue('0.5');
+  await page.getByRole('button', { name: 'Geri sar' }).click();
+  await expect(timeline).toHaveValue('0');
+  const max = await timeline.getAttribute('max');
+  await timeline.fill(max ?? '0');
+  await expect(page.getByTestId('status')).toHaveText('Toplar durdu');
+  await expect(page.getByTestId('turn')).toHaveText(turn ?? '');
+  await expect(page.getByTestId('shot-summary')).toHaveText(summary ?? '');
+});
+
+test('ses ayarı oyunda kapatılır ve menüde hatırlanır', async ({ page }) => {
+  await start(page, 'training');
+  const toggle = page.getByTestId('sound-toggle');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await page.reload();
+  await expect(page.getByTestId('setting-sound')).toContainText('Ses: Kapalı');
+  await page.getByTestId('setting-sound').click();
+  await expect(page.getByTestId('setting-sound')).toContainText('Ses: Açık');
+});
+
 test('geliştirici modunda fizik ayarları değiştirilebilir ve varsayılana döner', async ({
   page,
 }) => {

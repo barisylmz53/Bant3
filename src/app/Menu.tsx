@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { vibrationSupport } from './haptics';
 import { LANGS, useLang, type Dict } from './i18n';
+import { updateSettings, useSettings } from './settings';
+import { unlockAudio } from './sound';
 
 export type GameMode = 'training' | 'versus';
 
@@ -45,6 +48,8 @@ function modes(t: Dict): readonly ModeCard[] {
 export function Menu({ onStart }: { onStart: (mode: GameMode) => void }) {
   const [help, setHelp] = useState(false);
   const { t, lang, setLang } = useLang();
+  const settings = useSettings();
+  const vib = vibrationSupport();
 
   return (
     <main className="menu-screen" data-testid="main-menu">
@@ -103,6 +108,41 @@ export function Menu({ onStart }: { onStart: (mode: GameMode) => void }) {
           );
         })}
       </nav>
+
+      <section className="settings" aria-label={`${t.menu.sound} · ${t.menu.vibration}`}>
+        <button
+          type="button"
+          className={settings.sound ? 'chip-toggle on' : 'chip-toggle'}
+          aria-pressed={settings.sound}
+          data-testid="setting-sound"
+          onClick={() => {
+            unlockAudio();
+            updateSettings({ sound: !settings.sound });
+          }}
+        >
+          {settings.sound ? '🔊' : '🔇'} {t.menu.sound}: {settings.sound ? t.menu.on : t.menu.off}
+        </button>
+        <button
+          type="button"
+          className={settings.vibration && vib !== 'none' ? 'chip-toggle on' : 'chip-toggle'}
+          aria-pressed={settings.vibration}
+          data-testid="setting-vibration"
+          disabled={vib === 'none'}
+          title={
+            vib === 'ios' ? t.menu.vibrationIos : vib === 'none' ? t.menu.vibrationNone : undefined
+          }
+          onClick={() => {
+            updateSettings({ vibration: !settings.vibration });
+          }}
+        >
+          📳 {t.menu.vibration}: {settings.vibration && vib !== 'none' ? t.menu.on : t.menu.off}
+        </button>
+        {vib !== 'api' && settings.vibration && (
+          <p className="settings-note">
+            {vib === 'ios' ? t.menu.vibrationIos : t.menu.vibrationNone}
+          </p>
+        )}
+      </section>
 
       <footer className="menu-foot">
         <button

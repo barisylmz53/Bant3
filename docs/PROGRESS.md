@@ -4,8 +4,18 @@ Son güncelleme: 2026-12-09
 
 ## Şu anki durum
 
-**Faz 10 (atış rehberi) tamamlandı.** Antrenmanda Turnike, Efe kare, Brikol ve Ters falso atışları
-dizilip önerilen vuruşla izlenebilir ve denenebilir. Arayüz Türkçe ve İngilizce (Faz 9).
+**Faz 11 (ses, titreşim, tekrar izleme) tamamlandı.** Çarpma sesleri hıza göre, Android'de titreşim,
+iPhone'da vuruşta hafif tık (deneysel). Her vuruş yavaş çekimde yeniden izlenip sarılabilir.
+
+## Faz 11: yapılanlar
+
+- `src/game/impacts.ts`: simülasyon olaylarından çarpma listesi (ıstaka, top-top, bant) ve hıza göre şiddet
+- `src/app/sound.ts`: WebAudio ile üretilen sesler, iOS ses kilidi ilk dokunuşta açılır
+- `src/app/haptics.ts`: Vibration API; iOS'ta yalnızca VUR anında `switch` yolu (deneysel, ADR-0015)
+- `src/app/settings.ts`: Ses ve Titreşim ayarı (menüde; ses oyunda da 🔊 ile), localStorage `bant3.settings`
+- Tekrar izleme: "▶ Yeniden izle", ¼× ve ½× yavaş çekim, zaman çizelgesi, ±0,5 s sarma; antrenman ve 1v1
+- Doğrulanmadı: seslerin kulağa nasıl geldiği ve iPhone'daki tık, gerçek cihazda denenmedi.
+- Testler: 112 unit/integration, 12 Playwright E2E. Bulut Docker'da geçti.
 
 ## Faz 10: yapılanlar
 
