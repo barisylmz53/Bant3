@@ -4,8 +4,21 @@ Son güncelleme: 2026-12-09
 
 ## Şu anki durum
 
-**Faz 11 (ses, titreşim, tekrar izleme) tamamlandı.** Çarpma sesleri hıza göre, Android'de titreşim,
-iPhone'da vuruşta hafif tık (deneysel). Her vuruş yavaş çekimde yeniden izlenip sarılabilir.
+**Faz 12 (mobil oynanış) tamamlandı.** Parmakla nişan kolaylaştı, güç ölçeği gerçekçi hızlara çekildi,
+sonuç belli olunca oynatma kendiliğinden hızlanıyor, falso topuna basınca büyük önizleme çıkıyor. Ses, titreşim
+ve yeniden izleme Faz 11'de.
+
+## Faz 12: yapılanlar
+
+- Dokunmatik nişan: parmağın ıstaka topu etrafındaki teğet hareketi açıya çevrilir, topa uzaklıktan bağımsız.
+  Yavaş sürükleme 0,1°/px (ince ayar), hızlı sürükleme 0,7°/px'e kadar (ivmeli). Kısa dokunuş yine doğrudan nişan.
+- Güç: çubuk ile hız arası karesel (`src/app/power.ts`). %50 = 2,4 m/s (önce 4,25), %100 = 8 m/s. Varsayılan
+  %45. Fizik parametreleri değişmedi; rehber atışlarının hızları aynı, yalnızca yüzdeleri değişti.
+- Tempo (`src/game/pace.ts`): sayı olunca ikinci topa değdikten, kaçınca ıstaka topunun son çarpmasından 0,5 s
+  sonra ya da bütün toplar 0,25 m/s'nin altına inince oynatma 4 kat hızlanır. Yeniden izlemede hızlanmaz.
+  Simülasyon aynı; yalnızca izleme temposu.
+- Falso büyüteci: falso topuna dokunurken ekranın ortasında büyük top ve falso adı.
+- Testler: 117 unit/integration, 15 Playwright E2E. Bulut Docker'da geçti. iPhone'da elle denenmedi.
 
 ## Faz 11: yapılanlar
 

@@ -1,8 +1,11 @@
-import { useRef, type PointerEvent } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useLang, type Dict } from './i18n';
 import { clampSpin, type Spin } from './spin';
 
 const SIZE = 96;
+/** Dokunurken ekranın ortasında gösterilen büyük top */
+const LOUPE = 168;
 
 /** Topun önden görünüşü: sürüklenen nokta ıstakanın vuracağı yerdir. */
 export function SpinPicker({
@@ -15,6 +18,12 @@ export function SpinPicker({
   disabled: boolean;
 }) {
   const dragging = useRef(false);
+  /** Parmak topu kapattığı için dokunurken büyük önizleme gösterilir */
+  const [loupe, setLoupe] = useState(false);
+  const release = () => {
+    dragging.current = false;
+    setLoupe(false);
+  };
   const pick = (e: PointerEvent<HTMLDivElement>) => {
     if (disabled) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -38,15 +47,19 @@ export function SpinPicker({
         style={{ width: SIZE, height: SIZE }}
         onPointerDown={(e) => {
           dragging.current = true;
-          e.currentTarget.setPointerCapture(e.pointerId);
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            // yakalama desteklenmiyorsa sürükleme yine çalışır
+          }
+          if (e.pointerType === 'touch' && !disabled) setLoupe(true);
           pick(e);
         }}
         onPointerMove={(e) => {
           if (dragging.current) pick(e);
         }}
-        onPointerUp={() => {
-          dragging.current = false;
-        }}
+        onPointerUp={release}
+        onPointerCancel={release}
         onDoubleClick={() => {
           if (!disabled) onChange({ side: 0, height: 0 });
         }}
@@ -56,6 +69,24 @@ export function SpinPicker({
         <div className="spin-dot" style={{ left: dotX, top: dotY }} />
       </div>
       <small data-testid="spin-value">{label}</small>
+      {loupe &&
+        createPortal(
+          <div className="spin-loupe" data-testid="spin-loupe" aria-hidden="true">
+            <div className="spin-ball" style={{ width: LOUPE, height: LOUPE }}>
+              <div className="spin-limit" />
+              <div className="spin-cross" />
+              <div
+                className="spin-dot big"
+                style={{
+                  left: ((value.side + 1) / 2) * LOUPE,
+                  top: ((1 - value.height) / 2) * LOUPE,
+                }}
+              />
+            </div>
+            <span>{label}</span>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

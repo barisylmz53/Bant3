@@ -48,21 +48,14 @@ async function aimAt(page: Page, fx: number, fy: number) {
   await page.mouse.up();
 }
 
-/** Güç çubuğunu klavyeyle ayarlar: Home = en düşük (0,5 m/s), Shift+↑ = +1, ↑ = +0,1. */
-async function setPower(page: Page, value: number) {
+/** Güç çubuğunu klavyeyle yüzdeye ayarlar: Home = %0, Shift+↑ = +10, ↑ = +1. */
+async function setPower(page: Page, pct: number) {
   const bar = page.getByTestId('power');
   await bar.focus();
   await bar.press('Home');
-  let v = 0.5;
-  while (value - v >= 1 - 1e-9) {
-    await bar.press('Shift+ArrowUp');
-    v += 1;
-  }
-  while (value - v >= 0.1 - 1e-9) {
-    await bar.press('ArrowUp');
-    v += 0.1;
-  }
-  await expect(bar).toHaveAttribute('aria-valuenow', String(value));
+  for (let i = 0; i < Math.floor(pct / 10); i++) await bar.press('Shift+ArrowUp');
+  for (let i = 0; i < pct % 10; i++) await bar.press('ArrowUp');
+  await expect(bar).toHaveAttribute('aria-valuenow', String(pct));
 }
 
 test('uygulama açılır, masa, toplar ve nişan yardımı çizilir', async ({ page }) => {
@@ -128,10 +121,10 @@ test('vuruş yapılır, toplar hareket eder ve durur', async ({ page }) => {
   await aimAt(page, 0.8, 0.25);
   await page.getByTestId('spin-picker').click({ position: { x: 70, y: 40 } });
   await expect(page.getByTestId('spin-value')).not.toHaveText('orta');
-  await setPower(page, 4);
+  await setPower(page, 68);
 
   await page.getByRole('button', { name: 'Vur' }).click();
-  await expect(page.getByTestId('status')).toHaveText('Toplar hareket ediyor');
+  await expect(page.getByTestId('status')).toHaveText(/^Toplar hareket ediyor/);
 
   await page.getByRole('button', { name: 'Sona atla' }).click();
   await expect(page.getByTestId('shot-summary')).toContainText(/beyaz: \d+ bant, \d+ top teması/);
@@ -145,7 +138,7 @@ test('kaçırılan vuruşta sıra Oyuncu 2 (sarı) ye geçer, Yeni oyun sıfırl
 
   // Çok yavaş, alt banda doğru: hiçbir topa ulaşamaz, sayı olamaz.
   await aimAt(page, 0.25, 0.95);
-  await setPower(page, 0.5);
+  await setPower(page, 0);
   await page.getByRole('button', { name: 'Vur' }).click();
   await page.getByRole('button', { name: 'Sona atla' }).click();
 
@@ -160,7 +153,7 @@ test('kaçırılan vuruşta sıra Oyuncu 2 (sarı) ye geçer, Yeni oyun sıfırl
 test('vuruş yeniden izlenir: yavaş çekim, sarma; skor değişmez', async ({ page }) => {
   await start(page, 'versus');
   await aimAt(page, 0.25, 0.95);
-  await setPower(page, 2);
+  await setPower(page, 45);
   await expect(page.getByTestId('replay')).toHaveCount(0);
   await page.getByRole('button', { name: 'Vur' }).click();
   await expect(page.getByTestId('timeline')).toBeVisible();
@@ -199,6 +192,15 @@ test('ses ayarı oyunda kapatılır ve menüde hatırlanır', async ({ page }) =
   await expect(page.getByTestId('setting-sound')).toContainText('Ses: Kapalı');
   await page.getByTestId('setting-sound').click();
   await expect(page.getByTestId('setting-sound')).toContainText('Ses: Açık');
+});
+
+test('sonuç belli olunca oynatma kendiliğinden hızlanır ve biter', async ({ page }) => {
+  await start(page, 'versus');
+  await aimAt(page, 0.25, 0.95);
+  await setPower(page, 60);
+  await page.getByRole('button', { name: 'Vur' }).click();
+  await expect(page.getByTestId('status')).toHaveText(/hızlı/, { timeout: 15000 });
+  await expect(page.getByTestId('status')).toHaveText('Toplar durdu', { timeout: 15000 });
 });
 
 test('geliştirici modunda fizik ayarları değiştirilebilir ve varsayılana döner', async ({
@@ -264,7 +266,7 @@ test('atış rehberi: atış seçilir, Göster önerilen vuruşu oynatır ve say
   await expect(page.getByTestId('drill-card')).toContainText('Önerilen: güç %');
 
   await page.getByTestId('drill-demo').click();
-  await expect(page.getByTestId('status')).toHaveText('Toplar hareket ediyor');
+  await expect(page.getByTestId('status')).toHaveText(/^Toplar hareket ediyor/);
   await page.getByRole('button', { name: 'Sona atla' }).click();
   await expect(page.getByTestId('shot-summary')).toContainText('Sayı!');
   // Demo istatistiğe sayılmaz.
@@ -341,10 +343,65 @@ test.describe('telefon (yatay, dokunmatik)', () => {
     expect(high).toBeGreaterThan(low);
 
     await page.getByRole('button', { name: 'Vur' }).tap();
-    await expect(page.getByTestId('status')).toHaveText('Toplar hareket ediyor');
+    await expect(page.getByTestId('status')).toHaveText(/^Toplar hareket ediyor/);
     await page.getByRole('button', { name: 'Sona atla' }).tap();
     await expect(page.getByTestId('shot-summary')).toContainText(/Sayı/);
     expect(errors).toEqual([]);
+  });
+
+  test('parmakla sürükleyince ıstaka teğet yönde döner, topa uzaklıktan bağımsız', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByTestId('mode-training').tap();
+    const canvas = page.getByTestId('table-canvas');
+    const angle = page.getByTestId('angle');
+    const read = async () => Number((await angle.textContent())?.replace('°', ''));
+    const before = await read();
+    // Beyaz (0,71; 0,53) topun sağından aşağı: ekranda saat yönü, açı azalır.
+    const p = await screenPoint(page, 1.21, 0.528);
+    const ev = (x: number, y: number) => ({
+      pointerType: 'touch',
+      pointerId: 3,
+      isPrimary: true,
+      clientX: x,
+      clientY: y,
+    });
+    await canvas.dispatchEvent('pointerdown', ev(p.x, p.y));
+    for (let i = 1; i <= 10; i++) {
+      await canvas.dispatchEvent('pointermove', ev(p.x, p.y + i * 6));
+      await page.waitForTimeout(30);
+    }
+    await canvas.dispatchEvent('pointerup', ev(p.x, p.y + 60));
+    const delta = (((((await read()) - before + 540) % 360) + 360) % 360) - 180;
+    expect(delta).toBeLessThan(-1);
+    expect(delta).toBeGreaterThan(-30);
+  });
+
+  test('falso topuna basılı tutunca büyük önizleme görünür', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('mode-training').tap();
+    const picker = page.getByTestId('spin-picker');
+    const box = await picker.boundingBox();
+    if (!box) throw new Error('falso topu yok');
+    const at = { x: box.x + box.width * 0.5, y: box.y + box.height * 0.2 };
+    const ev = {
+      pointerType: 'touch',
+      pointerId: 7,
+      isPrimary: true,
+      clientX: at.x,
+      clientY: at.y,
+    };
+    await picker.dispatchEvent('pointerdown', ev);
+    const loupe = page.getByTestId('spin-loupe');
+    await expect(loupe).toBeVisible();
+    await expect(loupe).toContainText('takip');
+    // Önizleme falso topunun üstünde değil: parmak onu kapatmaz.
+    const lb = await loupe.boundingBox();
+    expect(lb && lb.x > box.x + box.width).toBe(true);
+    await picker.dispatchEvent('pointerup', ev);
+    await expect(loupe).toHaveCount(0);
+    await expect(page.getByTestId('spin-value')).toHaveText('takip');
   });
 
   test('dikey tutulunca yan çevirme uyarısı gösterilir', async ({ page }) => {

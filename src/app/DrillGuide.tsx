@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import type { Drill, DrillId } from '../game/drills';
 import { useLang, type Dict } from './i18n';
-
-const MIN_POWER = 0.5;
-const MAX_POWER = 8;
+import { powerPercent } from './power';
 
 /**
  * Atış rehberi: liste penceresi ve seçili atışın masa üstündeki bilgi kartı.
@@ -115,7 +113,7 @@ export function DrillGuide({
 }
 
 function recommendation(t: Dict, d: Drill): string {
-  const pct = Math.round(((d.shot.speed - MIN_POWER) / (MAX_POWER - MIN_POWER)) * 100);
+  const pct = powerPercent(d.shot.speed);
   const parts: string[] = [];
   if (Math.abs(d.shot.height) >= 0.05) parts.push(d.shot.height > 0 ? t.spin.follow : t.spin.draw);
   if (Math.abs(d.shot.side) >= 0.05) parts.push(d.shot.side > 0 ? t.spin.right : t.spin.left);

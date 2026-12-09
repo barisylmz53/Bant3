@@ -161,3 +161,14 @@ Biçim: Tarih · Durum · Bağlam · Karar · Alternatifler · Sonuçlar.
 - **Karar (tekrar izleme):** Yeni veri saklanmaz; biten vuruşun simülasyonu yeniden oynatılır. Yavaş çekim
   (¼×, ½×), duraklatma, zaman çizelgesi ve ±0,5 s sarma. Tekrar, skoru ve istatistiği değiştirmez.
 - **Alternatifler:** Kayıtlı ses dosyaları (lisans ve boyut); tekrar için video kaydı (gereksiz, ağır).
+
+## ADR-0016: Karesel güç ölçeği ve izleme temposu
+
+- **Tarih:** 2026-12-09 · **Durum:** Kabul
+- **Bağlam:** Telefonda %50 güç bile çok hızlı geldi; kaçan atışta topların durması uzun sürüyor.
+- **Karar:** Güç çubuğu ile hız arası karesel eşleme (%50 = 2,4 m/s). Fizik parametrelerine dokunulmadı: sürtünme
+  değerleri literatürden ve karambol masaları gerçekte hızlıdır. Bekleme, simülasyonu kısaltarak değil izleme
+  temposunu değiştirerek çözüldü: sonuç belli olunca 4× (ADR-0015'teki önceden hesaplama sayesinde sonuç başta
+  bellidir).
+- **Alternatifler:** Yuvarlanma sürtünmesini artırmak (fiziği gerçek dışı yapar, rehber dizilimleri bozulur);
+  yavaş topları erken durdurmak (son konumlar değişir, sonraki atışı etkiler).

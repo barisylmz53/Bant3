@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } 
 import { predictAim } from '../game/aim';
 import { impactsBetween, impactsOf, type Impact } from '../game/impacts';
 import { DRILLS, drillById, drillWorld, type DrillId } from '../game/drills';
+import { fastForwardFrom } from '../game/pace';
 import { ballAt, placeBall } from '../game/placement';
 import { openingLayout } from '../game/layout';
 import { applyShot, currentCueBall, newMatch, type MatchState } from '../game/match';
@@ -19,7 +20,7 @@ import {
 } from '../physics';
 import { BALL_COLORS, drawScene, viewportFor } from '../render/drawScene';
 import { frameAt, trailUntil } from '../render/playback';
-import { toMeters } from '../render/viewport';
+import { toMeters, toPixels } from '../render/viewport';
 import { hapticImpact, hapticOnStrike } from './haptics';
 import { HitIndicator } from './HitIndicator';
 import { DrillGuide } from './DrillGuide';
@@ -27,6 +28,7 @@ import { useLang } from './i18n';
 import type { GameMode } from './Menu';
 import { HoldButton } from './HoldButton';
 import { PhysicsPanel } from './PhysicsPanel';
+import { fractionFromSpeed, stepPower } from './power';
 import { PowerBar } from './PowerBar';
 import { updateSettings, useSettings } from './settings';
 import { playImpact, unlockAudio } from './sound';
@@ -35,8 +37,6 @@ import { SpinPicker } from './SpinPicker';
 
 /** Canvas'ın mantıksal boyutu (CSS pikseli); gerçek çözünürlük DPR ile çarpılır. */
 const VIEW = { width: 1280, height: 700 } as const;
-const MIN_POWER = 0.5;
-const MAX_POWER = 8;
 /** Istakanın topa doğru ilerleme animasyonu [s] (simülasyon zamanından önce) */
 const STRIKE_TIME = 0.14;
 const FINE_STEP = (0.1 * Math.PI) / 180;
@@ -53,8 +53,17 @@ const SPEED_LABEL: Record<(typeof SPEEDS)[number], string> = {
 const SEEK_STEP = 0.5;
 /** Bir karede bundan uzun atlanırsa (sona atla, sarma) aradaki sesler çalınmaz [s] */
 const MAX_SOUND_GAP = 0.25;
-/** Dokunmatik sürüklemede açı kazancı: parmağın döndüğü açının bu kadarı uygulanır */
-const TOUCH_AIM_GAIN = 0.35;
+/** Sonuç belli olunca oynatma bu kat hızlanır (ilk izlemede; yeniden izlemede değil) */
+const FAST_FORWARD = 4;
+/**
+ * Dokunmatik nişan: parmağın ıstaka topu etrafındaki teğet hareketi [px] açıya
+ * çevrilir. Parmağın topa uzaklığından bağımsızdır. Yavaş sürükleme ince ayar,
+ * hızlı sürükleme büyük dönüş yapar (fare imleci ivmesi gibi).
+ */
+const TOUCH_AIM_SLOW = (0.1 * Math.PI) / 180; // rad/px
+const TOUCH_AIM_FAST = (0.7 * Math.PI) / 180; // rad/px
+/** Bu teğet hızda [px/ms] ve üstünde tam hızlı kazanç */
+const TOUCH_AIM_FAST_SPEED = 1.5;
 /** Nişan çizgisi ilk banttan sonra yalnızca bu kadar uzar [m]: yönü belli eder, yolu ele vermez */
 const AFTER_CUSHION_PREVIEW = 0.25;
 /** Bu kadar pikselden az hareket "dokunuş" sayılır */
@@ -80,10 +89,21 @@ interface Playback {
   readonly impacts: readonly Impact[];
   /** Biten vuruş yeniden izleniyor (sonuç zaten sayıldı) */
   readonly replay: boolean;
+  /** Bu andan sonra ilk izlemede hızlı sarılır [s] (bkz. game/pace.ts) */
+  readonly fastFrom: number;
 }
 
 /** Istaka ucunun topa uzaklığı: güç arttıkça daha geri çekilir [m] */
-const cueGap = (power: number) => 0.012 + ((power - MIN_POWER) / (MAX_POWER - MIN_POWER)) * 0.16;
+const cueGap = (power: number) => 0.012 + fractionFromSpeed(power) * 0.16;
+
+/** İşaretçiyi canvas'a bağlar; desteklenmiyorsa (ör. sentetik olay) sessizce geçer */
+function capture(e: PointerEvent<HTMLCanvasElement>) {
+  try {
+    e.currentTarget.setPointerCapture(e.pointerId);
+  } catch {
+    // yakalama olmadan da sürükleme canvas üstünde çalışır
+  }
+}
 
 /** Taşı modunda parmakla top tutma mesafesi [m] */
 const GRAB_REACH = 0.09;
@@ -97,13 +117,16 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
     touch: boolean;
     x: number;
     y: number;
-    last: number | null;
+    /** Son işlenen parmak konumu (ekran px) ve zamanı [ms] */
+    px: number;
+    py: number;
+    pt: number;
     moved: boolean;
   } | null>(null);
   const [world, setWorld] = useState<WorldState>(() => openingLayout());
   const [startMatch, setStartMatch] = useState<MatchState>(() => newMatch());
   const [direction, setDirection] = useState(0.15);
-  const [power, setPower] = useState(3);
+  const [power, setPower] = useState(2);
   const [spin, setSpin] = useState<Spin>({ side: 0, height: 0 });
   const [speed, setSpeed] = useState<number>(1);
   const [params, setParams] = useState<PhysicsParams>(DEFAULT_PARAMS);
@@ -164,7 +187,8 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
         if (!p) return p;
         const end = p.result.final.time;
         // Vuruş animasyonu gerçek zamanda, top hareketi seçilen hızda oynar.
-        const time = Math.min(p.time < 0 ? p.time + dt : p.time + dt * speed, end);
+        const rate = !p.replay && p.time >= p.fastFrom ? speed * FAST_FORWARD : speed;
+        const time = Math.min(p.time < 0 ? p.time + dt : p.time + dt * rate, end);
         return { ...p, time, playing: time < end };
       });
       raf = requestAnimationFrame(tick);
@@ -237,6 +261,22 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
     return { x, y };
   };
 
+  /** Istaka topunun ekrandaki yeri (client px) */
+  const cueScreen = (canvas: HTMLCanvasElement): { x: number; y: number } | null => {
+    const ball = resting.balls[CUE];
+    if (!ball) return null;
+    const rect = canvas.getBoundingClientRect();
+    const [px, py] = toPixels(
+      viewportFor(VIEW.width, VIEW.height, MATCH_TABLE),
+      ball.position.x,
+      ball.position.y,
+    );
+    return {
+      x: rect.left + (px / VIEW.width) * rect.width,
+      y: rect.top + (py / VIEW.height) * rect.height,
+    };
+  };
+
   /** Ekran noktasının ıstaka topuna göre açısı [rad] */
   const angleTo = (e: PointerEvent<HTMLCanvasElement>): number | null => {
     const p = pointOf(e);
@@ -251,7 +291,7 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
     if (!p) return;
     const i = ballAt(world, p, GRAB_REACH);
     dragBall.current = i;
-    if (i !== null) e.currentTarget.setPointerCapture(e.pointerId);
+    if (i !== null) capture(e);
   };
   const onDragMove = (e: PointerEvent<HTMLCanvasElement>) => {
     const i = dragBall.current;
@@ -270,13 +310,15 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
       return;
     }
     if (!canShoot) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    capture(e);
     const a = angleTo(e);
     aiming.current = {
       touch: e.pointerType === 'touch',
       x: e.clientX,
       y: e.clientY,
-      last: a,
+      px: e.clientX,
+      py: e.clientY,
+      pt: e.timeStamp,
       moved: false,
     };
     if (e.pointerType !== 'touch' && a !== null) setDirection(a);
@@ -296,12 +338,27 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
     }
     if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < TAP_SLOP) return;
     g.moved = true;
-    if (g.last !== null) {
-      const delta = Math.atan2(Math.sin(a - g.last), Math.cos(a - g.last));
-      setDirection((d) => d + delta * TOUCH_AIM_GAIN);
+    const cue = cueScreen(e.currentTarget);
+    const dx = e.clientX - g.px;
+    const dy = e.clientY - g.py;
+    const dt = Math.max(e.timeStamp - g.pt, 1);
+    if (cue) {
+      const rx = g.px - cue.x;
+      const ry = g.py - cue.y;
+      const r = Math.hypot(rx, ry);
+      if (r > 1) {
+        // Ekranda saat yönü (+) teğet hareket; masa koordinatında açı azalır (y yukarı).
+        const tangent = (rx * dy - ry * dx) / r;
+        const f = Math.min(Math.abs(tangent) / dt / TOUCH_AIM_FAST_SPEED, 1);
+        const gain = TOUCH_AIM_SLOW + (TOUCH_AIM_FAST - TOUCH_AIM_SLOW) * f * f;
+        setDirection((d) => d - tangent * gain);
+      }
     }
-    g.last = a;
+    g.px = e.clientX;
+    g.py = e.clientY;
+    g.pt = e.timeStamp;
   };
+
   const onAimEnd = (e: PointerEvent<HTMLCanvasElement>) => {
     dragBall.current = null;
     const g = aiming.current;
@@ -343,6 +400,7 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
           recorded: record,
           impacts: impactsOf(result, shot.speed),
           replay: false,
+          fastFrom: fastForwardFrom(result, CUE, outcome),
         });
         if (training && record) setShots((s) => [...s, outcome]);
       } catch (e) {
@@ -439,8 +497,8 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
       const step = e.shiftKey ? 10 * FINE_STEP : FINE_STEP;
       if (e.key === 'ArrowLeft') setDirection((d) => d + step);
       else if (e.key === 'ArrowRight') setDirection((d) => d - step);
-      else if (e.key === 'ArrowUp') setPower((p) => Math.min(p + 0.1, MAX_POWER));
-      else if (e.key === 'ArrowDown') setPower((p) => Math.max(p - 0.1, MIN_POWER));
+      else if (e.key === 'ArrowUp') setPower((p) => stepPower(p, e.shiftKey ? 10 : 1));
+      else if (e.key === 'ArrowDown') setPower((p) => stepPower(p, e.shiftKey ? -10 : -1));
       else if (e.key === ' ') shoot();
       else if (e.key === 'Escape') skip();
       else return;
@@ -471,7 +529,9 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
           ? t.game.statusReplay
           : t.game.statusPaused
         : playback.playing
-          ? t.game.statusMoving
+          ? playback.time >= playback.fastFrom
+            ? t.game.statusFast
+            : t.game.statusMoving
           : t.game.statusPaused
       : !training && match.winner !== null
         ? t.wins(t.player(match.winner))
@@ -721,13 +781,7 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
         </div>
 
         <div className="dock-right">
-          <PowerBar
-            value={power}
-            min={MIN_POWER}
-            max={MAX_POWER}
-            onChange={setPower}
-            disabled={!canShoot}
-          />
+          <PowerBar value={power} onChange={setPower} disabled={!canShoot} />
 
           <div className="actions">
             {busy ? (
