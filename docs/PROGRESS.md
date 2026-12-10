@@ -4,8 +4,20 @@ Son güncelleme: 2026-12-09
 
 ## Şu anki durum
 
-**Faz 13 (gerçekçi nişan, ıstaka vuruşu) tamamlandı.** Temas sonrası ıstaka topunun yönü artık fizikle
-hesaplanıyor (takip/geri ve güç dahil); ıstaka güce göre daha çok geri çekilip salınarak vuruyor.
+**Faz 14 (3D görünüm) tamamlandı.** Masa Three.js ile 3D: nişanda ıstaka arkası kamera, vuruşta
+bütün masa. Üst ve 2D görünümler düğmeyle seçilir. Fizik değişmedi.
+
+## Faz 14: yapılanlar
+
+- `three@0.187.0`, `@types/three@0.187.0` (ADR-0017)
+- `src/render/three/scene3d.ts`: masa, bantlar, çerçeve, elmaslar, gölgeli ışık; toplar yer değiştirmeden
+  hesaplanan yuvarlanma dönüşüyle döner (üstlerinde iki nokta); ıstaka falso noktasına 6° eğimle;
+  nişan, temas sonrası yol, izler ve antrenman yolu çuha üstünde şerit; hayalet top.
+- `src/render/three/camera.ts`: ıstaka arkası ve eğik üst kamera, yumuşak geçiş; birim testli.
+- Görünüm düğmesi (🎱 3D → 🔭 Üst → ▦ 2D), ayar localStorage'da. Varsayılan 3D. WebGL yoksa 2D.
+- E2E: mevcut testler 2D'de (piksel okuyorlar); yeni 3D testi nişan, vuruş ve görünüm geçişini dener.
+- Testler: 122 unit/integration, 15 Playwright E2E. Bulut Docker'da geçti (SwiftShader WebGL).
+  Gerçek iPhone'da performans denenmedi.
 
 ## Faz 13: yapılanlar
 

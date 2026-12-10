@@ -20,6 +20,7 @@ import {
 } from '../physics';
 import { BALL_COLORS, drawScene, viewportFor } from '../render/drawScene';
 import { frameAt, trailUntil } from '../render/playback';
+import { TableScene } from '../render/three/scene3d';
 import { toMeters, toPixels } from '../render/viewport';
 import { hapticImpact, hapticOnStrike } from './haptics';
 import { HitIndicator } from './HitIndicator';
@@ -75,6 +76,8 @@ interface Playback {
   readonly time: number;
   readonly playing: boolean;
   readonly power: number;
+  /** Vuruşun falso noktası (ıstaka animasyonu için) */
+  readonly spin: Spin;
   readonly direction: number;
   /** Vuruştan önceki top dizilimi (antrenmanda "Tekrar" için) */
   readonly start: WorldState;
@@ -108,6 +111,9 @@ function strokeGap(k: number): number {
   return (1 + EXTRA) * (1 - u * u);
 }
 
+/** Görünüm düğmesi sırası: ıstaka arkası 3D → üstten 3D → 2D */
+const NEXT_VIEW = { behind: 'top', top: '2d', '2d': 'behind' } as const;
+
 /** Hata verirse null (ör. geçersiz vuruş) */
 function safely<T>(f: () => T): T | null {
   try {
@@ -134,6 +140,10 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
   const training = mode === 'training';
   const { t } = useLang();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  /** 3D sahne (görünüm 3D iken) */
+  const sceneRef = useRef<TableScene | null>(null);
+  /** En son durumla çizen fonksiyon (3D sahne kurulunca ve boyut değişince çağrılır) */
+  const drawRef = useRef<() => void>(() => undefined);
   const aiming = useRef<{
     touch: boolean;
     x: number;
@@ -163,6 +173,8 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
   const [drillId, setDrillId] = useState<DrillId | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const settings = useSettings();
+  const view = settings.view;
+  const is3d = view !== '2d';
   /** Sesi çalınmış son oynatma zamanı */
   const heard = useRef(-Infinity);
 
@@ -258,27 +270,79 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
     [playback, busy],
   );
 
-  // Canvas çizimi (DPR ile keskin)
+  // 3D sahneyi kur / kaldır; canvas boyutu değişince yeniden boyutla
   useEffect(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (canvas.width !== VIEW.width * dpr) {
-      canvas.width = VIEW.width * dpr;
-      canvas.height = VIEW.height * dpr;
+    if (!is3d || !canvas) return;
+    let scene: TableScene;
+    try {
+      scene = new TableScene(canvas, MATCH_TABLE);
+    } catch {
+      // WebGL yoksa 2D'ye dön
+      updateSettings({ view: '2d' });
+      return;
     }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sceneRef.current = scene;
+    drawRef.current();
+    const ro = new ResizeObserver(() => {
+      scene.resize();
+      drawRef.current();
+    });
+    ro.observe(canvas);
+    return () => {
+      ro.disconnect();
+      scene.dispose();
+      sceneRef.current = null;
+    };
+  }, [is3d]);
+
+  // Çizim: 2D canvas ya da 3D sahne. Her render'da en son durumla.
+  const draw = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
     const striking = playback && playback.time < 0;
     const cue = striking
       ? {
           ball: shotCue,
           direction: playback.direction,
           gap: cueGap(playback.power) * strokeGap(1 + playback.time / STRIKE_TIME),
+          side: playback.spin.side,
+          height: playback.spin.height,
         }
       : canShoot
-        ? { ball: CUE, direction, gap: cueGap(power) }
+        ? { ball: CUE, direction, gap: cueGap(power), side: spin.side, height: spin.height }
         : undefined;
+
+    if (is3d) {
+      const scene = sceneRef.current;
+      if (!scene) return;
+      const camBall = (striking ? playback.start : resting).balls[striking ? shotCue : CUE];
+      // Nişanda ıstaka arkası; toplar hareket ederken bütün masa
+      const mode = view === 'behind' && (canShoot || striking) ? 'behind' : 'top';
+      scene.update({
+        world: shown,
+        aim,
+        contact,
+        path,
+        trails,
+        cue: cue ?? null,
+        camera: {
+          mode,
+          ball: camBall?.position ?? { x: 0.71, y: 0.71 },
+          direction: striking ? playback.direction : direction,
+        },
+      });
+      return;
+    }
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== VIEW.width * dpr) {
+      canvas.width = VIEW.width * dpr;
+      canvas.height = VIEW.height * dpr;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawScene(ctx, VIEW, MATCH_TABLE, shown, {
       trails,
       ...(aim ? { aim } : {}),
@@ -286,12 +350,17 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
       ...(path ? { path } : {}),
       ...(cue ? { cue } : {}),
     });
-  }, [shown, trails, aim, contact, path, canShoot, direction, power, CUE, shotCue, playback]);
+  };
+  useEffect(() => {
+    drawRef.current = draw;
+    draw();
+  });
 
   /** Ekran noktasının masadaki yeri [m] */
   const pointOf = (e: PointerEvent<HTMLCanvasElement>): Vec2 | null => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
+    if (is3d) return sceneRef.current?.toTable(e.clientX, e.clientY) ?? null;
     const rect = canvas.getBoundingClientRect();
     const px = ((e.clientX - rect.left) / rect.width) * VIEW.width;
     const py = ((e.clientY - rect.top) / rect.height) * VIEW.height;
@@ -303,6 +372,7 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
   const cueScreen = (canvas: HTMLCanvasElement): { x: number; y: number } | null => {
     const ball = resting.balls[CUE];
     if (!ball) return null;
+    if (is3d) return sceneRef.current?.toClient(ball.position) ?? null;
     const rect = canvas.getBoundingClientRect();
     const [px, py] = toPixels(
       viewportFor(VIEW.width, VIEW.height, MATCH_TABLE),
@@ -431,6 +501,7 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
           time: -STRIKE_TIME,
           playing: true,
           power: shot.speed,
+          spin: { side: shot.side, height: shot.height },
           direction: shot.direction,
           start: from,
           before: match,
@@ -653,6 +724,18 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
           >
             {settings.sound ? '🔊' : '🔇'}
           </button>
+          <button
+            type="button"
+            className="tool icon-only"
+            data-testid="view-toggle"
+            aria-label={t.game.viewAria}
+            title={t.game.viewAria}
+            onClick={() => {
+              updateSettings({ view: NEXT_VIEW[view] });
+            }}
+          >
+            {t.game.views[view]}
+          </button>
           {training ? (
             <>
               <label className="toggle" title={t.game.pathTitle}>
@@ -720,6 +803,7 @@ export function Game({ mode, onExit }: { mode: GameMode; onExit: () => void }) {
 
       <div className="stage">
         <canvas
+          key={is3d ? '3d' : '2d'}
           ref={canvasRef}
           data-testid="table-canvas"
           className={moving ? 'moving' : canShoot ? 'aiming' : undefined}

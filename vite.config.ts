@@ -24,6 +24,8 @@ export default defineConfig({
   build: {
     target: 'es2023',
     sourcemap: true,
+    // Three.js ile tek paket ~830 kB (gzip ~230 kB); telefon için kabul edilebilir (ADR-0017).
+    chunkSizeWarningLimit: 1000,
   },
   test: {
     environment: 'node',

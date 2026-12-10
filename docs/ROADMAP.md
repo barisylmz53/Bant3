@@ -19,6 +19,7 @@ kapanmaz. Her fazın sonunda bir kapı (gate) vardır.
 | 11    | Ses (WebAudio), titreşim (Android; iPhone uygulama sürümünde), yeniden izleme ve yavaş çekim        | Unit ile çarpma şiddeti, Playwright ile tekrar ve ses ayarı        | Tamamlandı |
 | 12    | Mobil oynanış: teğet ve ivmeli parmak nişanı, karesel güç ölçeği, falso büyüteci                    | Unit ile güç eşlemesi, Playwright ile parmak nişanı ve büyüteç     | Tamamlandı |
 | 13    | Temas sonrası gerçek yön (fizikle nişan), ıstaka geri salınımı ve vuruşu                            | Unit ile temas tahmini (takip, geri, hız)                          | Tamamlandı |
+| 14    | 3D görünüm (Three.js): ıstaka arkası ve üst kamera, dönen toplar, gölgeler; 2D seçenek              | Unit ile kamera, Playwright ile 3D nişan, vuruş ve görünüm geçişi  | Tamamlandı |
 | Sonra | Vuruş optimizasyonu, AI önerileri, RL, kamera analizi, production deployment                        | Ayrı planlanacak                                                   | -          |
 
 ## Sıradaki işler (geri bildirime göre)

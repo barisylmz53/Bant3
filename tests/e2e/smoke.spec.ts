@@ -1,5 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// Bu testler 2D görünümde piksel okur; 3D testleri görünümü kendisi seçer.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const key = 'bant3.settings';
+    const s = JSON.parse(localStorage.getItem(key) ?? '{}') as { view?: string };
+    if (!s.view) localStorage.setItem(key, JSON.stringify({ ...s, view: '2d' }));
+  });
+});
+
+/** 3D görünümle başlatır (WebGL). */
+async function use3d(page: Page, view: 'behind' | 'top' = 'behind') {
+  await page.addInitScript((v) => {
+    localStorage.setItem('bant3.settings', JSON.stringify({ view: v }));
+  }, view);
+}
+
 /** Ana menüden bir oyun modu başlatır. */
 async function start(page: Page, mode: 'training' | 'versus') {
   await page.goto('/');
@@ -192,6 +208,38 @@ test('ses ayarı oyunda kapatılır ve menüde hatırlanır', async ({ page }) =
   await expect(page.getByTestId('setting-sound')).toContainText('Ses: Kapalı');
   await page.getByTestId('setting-sound').click();
   await expect(page.getByTestId('setting-sound')).toContainText('Ses: Açık');
+});
+
+test('3D: masa çizilir, dokunarak nişan alınır, vuruş oynar, görünüm değişir', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await use3d(page);
+  await start(page, 'versus');
+  const toggle = page.getByTestId('view-toggle');
+  await expect(toggle).toContainText('3D');
+  // WebGL çizdi: canvas boş değil (masanın mavisi görünür)
+  const canvas = page.getByTestId('table-canvas');
+  await page.waitForTimeout(500);
+  const shot = await canvas.screenshot();
+  expect(shot.length).toBeGreaterThan(5000);
+
+  const angle = page.getByTestId('angle');
+  const before = await angle.textContent();
+  await aimAt(page, 0.3, 0.55);
+  await expect(angle).not.toHaveText(before ?? '');
+
+  await page.getByRole('button', { name: 'Vur' }).click();
+  await expect(page.getByTestId('status')).toHaveText(/^Toplar hareket ediyor/);
+  await page.getByRole('button', { name: 'Sona atla' }).click();
+  await expect(page.getByTestId('shot-summary')).toContainText(/Sayı/);
+
+  await toggle.click();
+  await expect(toggle).toContainText('Üst');
+  await toggle.click();
+  await expect(toggle).toContainText('2D');
+  await toggle.click();
+  await expect(toggle).toContainText('3D');
+  expect(errors).toEqual([]);
 });
 
 test('geliştirici modunda fizik ayarları değiştirilebilir ve varsayılana döner', async ({

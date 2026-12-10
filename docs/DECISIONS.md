@@ -172,3 +172,16 @@ Biçim: Tarih · Durum · Bağlam · Karar · Alternatifler · Sonuçlar.
   buldu ("fizik dinamiği bozulmuş"); kaldırıldı. Bekleme için Sona atla ve hız düğmeleri yeterli.
 - **Alternatifler:** Yuvarlanma sürtünmesini artırmak (fiziği gerçek dışı yapar, rehber dizilimleri bozulur);
   yavaş topları erken durdurmak (son konumlar değişir, sonraki atışı etkiler).
+
+## ADR-0017: 3D görünüm (Three.js), 2D seçenek olarak kalır
+
+- **Tarih:** 2026-12-10 · **Durum:** Kabul
+- **Bağlam:** Kullanıcı oyunun 3D olmasını istedi (önceden 2D istemişti, Faz 5).
+- **Karar:** Fizik değişmez (2D düzlemde çözülür); yalnızca görüntü 3D. `three@0.187.0` ile
+  `src/render/three/`: masa, bant, ahşap çerçeve, elmaslar, yuvarlanarak dönen toplar, gölgeler, ıstaka
+  (falso noktasına, 6° eğimle), nişan çizgileri çuha üstünde şerit olarak. Kamera: nişanda ıstaka
+  arkası, toplar hareket ederken bütün masayı gören eğik görünüm; "Üst" seçeneği hep eğik görünüm.
+  Dokunmatik nişan aynı (ekranda teğet hareket); ekran ↔ masa dönüşümü ışın-düzlem kesişimiyle.
+  2D görünüm ayarda kalır (WebGL yoksa otomatik). Paket ~830 kB (gzip ~230 kB).
+- **Alternatifler:** react-three-fiber (ek bağımlılık ve soyutlama; tek sahne için gereksiz); Babylon.js
+  (daha büyük); 2D'yi kaldırmak (E2E piksel testleri ve WebGL'siz cihazlar için gerekli).

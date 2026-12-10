@@ -90,6 +90,8 @@ const tr = {
     forward: 'İleri sar',
     timeline: 'Oynatma zamanı',
     mute: 'Sesi kapat',
+    viewAria: 'Görünümü değiştir',
+    views: { behind: '🎱 3D', top: '🔭 Üst', '2d': '▦ 2D' },
     unmute: 'Sesi aç',
   },
   hit: {
@@ -241,6 +243,8 @@ const en: Dict = {
     forward: 'Fast forward',
     timeline: 'Playback time',
     mute: 'Mute',
+    viewAria: 'Change view',
+    views: { behind: '🎱 3D', top: '🔭 Top', '2d': '▦ 2D' },
     unmute: 'Unmute',
   },
   hit: {
