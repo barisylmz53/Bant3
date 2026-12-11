@@ -1,0 +1,44 @@
+# Yerel ortamla aynı Docker komutlarını çalıştırır (Docker-first).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      # Container içindeki kullanıcı (node, uid 1000) çalışma klasörüne yazabilmeli.
+      - name: Fix workspace ownership
+        run: sudo chown -R 1000:1000 "$GITHUB_WORKSPACE"
+
+      - name: Build dev image
+        run: docker compose build app
+
+      - name: Lint, format, typecheck, unit/integration tests, build
+        run: docker compose run --rm app npm run check
+
+      - name: E2E tests (Playwright)
+        run: docker compose --profile e2e run --rm e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

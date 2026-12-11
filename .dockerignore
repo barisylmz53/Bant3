@@ -1,0 +1,7 @@
+# Build context'i küçük tutar: imaj yalnızca package.json, lock file ve
+# entrypoint script'ine ihtiyaç duyar. Kaynak kod çalışma anında bind mount edilir.
+*
+!package.json
+!package-lock.json
+!.npmrc
+!scripts/docker-entrypoint.sh

@@ -1,0 +1,50 @@
+{
+  "shot": {
+    "direction": 0.14,
+    "speed": 2.5,
+    "side": -0.2,
+    "height": -0.3
+  },
+  "stopped": true,
+  "duration": 5.871,
+  "events": [
+    {
+      "type": "ballBall",
+      "time": 0.78068629,
+      "a": 0,
+      "b": 2
+    },
+    {
+      "type": "ballCushion",
+      "time": 1.661306357,
+      "ball": 2,
+      "cushion": "right"
+    },
+    {
+      "type": "ballCushion",
+      "time": 3.117763199,
+      "ball": 0,
+      "cushion": "top"
+    },
+    {
+      "type": "ballCushion",
+      "time": 3.225672521,
+      "ball": 0,
+      "cushion": "right"
+    }
+  ],
+  "final": [
+    {
+      "x": 2.745067188,
+      "y": 1.333158221
+    },
+    {
+      "x": 0.71,
+      "y": 0.89
+    },
+    {
+      "x": 1.961464063,
+      "y": 0.317893891
+    }
+  ]
+}
